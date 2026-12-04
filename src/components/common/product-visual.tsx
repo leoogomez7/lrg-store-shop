@@ -84,12 +84,7 @@ export function ProgressiveProductImage({
 
   return (
     <div className={cn("relative size-full overflow-hidden", className)}>
-      <img
-        src={preview}
-        alt={label}
-        decoding="async"
-        className="size-full object-contain"
-      />
+      <img src={preview} alt={label} decoding="async" className="size-full object-contain" />
       {image && image !== preview && (
         <img
           src={image}
@@ -103,6 +98,59 @@ export function ProgressiveProductImage({
         />
       )}
     </div>
+  );
+}
+
+function ProductImageLoader() {
+  return (
+    <div
+      className="product-image-loader absolute inset-0 grid place-items-center"
+      aria-hidden="true"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <div className="product-image-loader__orbit">
+          <div className="product-image-loader__cube">
+            <span className="product-image-loader__face product-image-loader__face--front" />
+            <span className="product-image-loader__face product-image-loader__face--right" />
+            <span className="product-image-loader__face product-image-loader__face--top" />
+          </div>
+        </div>
+        <span className="text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
+          Preparando imagen
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ProductPhoto({ src, label, priority }: { src: string; label: string; priority: boolean }) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div className="absolute inset-0 grid place-items-center bg-surface-2">
+        <span className="text-xs text-muted-foreground">Imagen no disponible</span>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {!loaded && <ProductImageLoader />}
+      <img
+        src={src}
+        alt={label}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => setFailed(true)}
+        className={`absolute inset-0 size-full object-contain transition-[opacity,transform] duration-500 ease-out ${
+          loaded ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"
+        }`}
+      />
+    </>
   );
 }
 
@@ -132,14 +180,7 @@ export function ProductVisual({
       aria-hidden="true"
     >
       {image ? (
-        <img
-          src={image}
-          alt={label}
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"}
-          decoding="async"
-          className="size-full object-contain"
-        />
+        <ProductPhoto key={image} src={image} label={label} priority={priority} />
       ) : (
         <>
           <div
