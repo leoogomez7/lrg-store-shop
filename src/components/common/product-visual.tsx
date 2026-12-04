@@ -141,21 +141,29 @@ function ProductCatalogLoadingScreen({ loaded, total }: { loaded: number; total:
 
   return (
     <div className="catalog-image-loading-screen" role="status" aria-live="polite">
-      <div className="catalog-image-loading-panel">
-        <div className="catalog-image-loading-orbit" aria-hidden="true">
-          <div className="catalog-image-loading-cube">
-            <span className="catalog-image-loading-face catalog-image-loading-face--front" />
-            <span className="catalog-image-loading-face catalog-image-loading-face--right" />
-            <span className="catalog-image-loading-face catalog-image-loading-face--top" />
-          </div>
+      <div className="catalog-image-loading-rings" aria-hidden="true">
+        <span />
+        <span />
+      </div>
+      <div className="catalog-image-loading-content">
+        <div className="catalog-image-loading-logo">
+          <img src="/LRG Store Shop PNG.png" alt="" decoding="async" />
+          <span className="catalog-image-loading-satellite" />
         </div>
-        <p className="mt-5 text-xs font-medium tracking-[0.22em] text-muted-foreground uppercase">
+        <p className="mt-7 text-xs font-medium tracking-[0.22em] text-muted-foreground uppercase">
           LRG Store Shop
         </p>
-        <h2 className="mt-2 font-display text-xl font-semibold">Preparando tu tienda</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Cargando las imágenes del catálogo...</p>
+        <h2 className="mt-5 font-display text-xl font-semibold sm:text-2xl">
+          Cargando
+          <span className="catalog-image-loading-dots" aria-hidden="true">
+            ...
+          </span>
+        </h2>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Preparando productos, gaming y fragancias
+        </p>
         <div
-          className="catalog-image-loading-progress mt-6"
+          className="catalog-image-loading-progress mt-7"
           role="progressbar"
           aria-label="Imágenes del catálogo cargadas"
           aria-valuemin={0}
@@ -164,10 +172,13 @@ function ProductCatalogLoadingScreen({ loaded, total }: { loaded: number; total:
         >
           <span style={{ width: `${progress}%` }} />
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {loaded} de {total} imágenes listas
+        <p className="mt-3 text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+          {loaded} / {total} imágenes listas
         </p>
       </div>
+      <p className="catalog-image-loading-tagline">
+        GAMING&nbsp;&nbsp;|&nbsp;&nbsp;PERFUMERÍA&nbsp;&nbsp;|&nbsp;&nbsp;DISEÑO WEB
+      </p>
     </div>
   );
 }

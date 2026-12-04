@@ -114,97 +114,160 @@ input[type="password"]::-webkit-textfield-decoration-container {
 }
 
 .catalog-image-loading-screen {
+  --catalog-gold: oklch(0.82 0.15 84);
+  --catalog-gold-dim: oklch(0.64 0.1 78);
+
   position: fixed;
   z-index: 9999;
   inset: 0;
   display: grid;
-  padding: 24px;
+  grid-template-rows: 1fr auto;
+  padding: 24px 20px max(28px, env(safe-area-inset-bottom));
   place-items: center;
-  background: color-mix(in oklch, var(--background) 94%, transparent);
-  backdrop-filter: blur(18px);
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 50% 46%,
+      oklch(0.27 0.035 78 / 28%) 0%,
+      oklch(0.16 0.02 78 / 18%) 35%,
+      transparent 68%
+    ),
+    oklch(0.105 0.008 265);
   animation: catalog-loading-enter 320ms ease-out both;
   overscroll-behavior: contain;
   touch-action: none;
 }
 
-.catalog-image-loading-panel {
-  width: min(100%, 380px);
-  padding: 40px 32px 32px;
-  border: 1px solid var(--glass-border);
-  border-radius: 28px;
-  background:
-    radial-gradient(
-      ellipse at 50% 12%,
-      color-mix(in oklch, var(--brand) 13%, transparent),
-      transparent 55%
-    ),
-    var(--glass-bg);
-  box-shadow: var(--shadow-glow);
+.catalog-image-loading-rings {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: min(88vw, 680px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.catalog-image-loading-rings::before {
+  position: absolute;
+  inset: 16%;
+  border: 1px solid color-mix(in oklch, var(--catalog-gold) 7%, transparent);
+  border-radius: 50%;
+  content: "";
+}
+
+.catalog-image-loading-rings > span:first-child {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in oklch, var(--catalog-gold) 10%, transparent);
+  border-radius: 50%;
+}
+
+.catalog-image-loading-rings > span:last-child {
+  position: absolute;
+  inset: 12%;
+  border: 1px dashed color-mix(in oklch, var(--catalog-gold) 8%, transparent);
+  border-radius: 50%;
+  animation: catalog-loading-ring-rotate 90s linear infinite;
+}
+
+.catalog-image-loading-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(-18px);
   text-align: center;
 }
 
 .catalog-image-loading-orbit {
   position: relative;
   display: grid;
-  width: 104px;
-  height: 104px;
-  margin: 0 auto;
+  width: 154px;
+  height: 154px;
   place-items: center;
-  perspective: 500px;
+  border: 1px solid color-mix(in oklch, var(--catalog-gold) 35%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(circle, oklch(0.17 0.018 75 / 80%), oklch(0.1 0.008 265 / 95%));
+  box-shadow:
+    0 0 0 7px color-mix(in oklch, var(--catalog-gold) 4%, transparent),
+    0 0 38px color-mix(in oklch, var(--catalog-gold) 12%, transparent),
+    inset 0 0 28px color-mix(in oklch, var(--catalog-gold) 7%, transparent);
 }
 
 .catalog-image-loading-orbit::before {
   position: absolute;
-  width: 94px;
-  height: 36px;
-  transform: rotate(-28deg);
-  border: 1px solid color-mix(in oklch, var(--brand) 55%, transparent);
+  inset: -10px;
+  border: 1px solid color-mix(in oklch, var(--catalog-gold) 19%, transparent);
   border-radius: 50%;
   content: "";
-  animation: product-loader-orbit 2.6s ease-in-out infinite;
+  animation: catalog-loading-logo-ring 3s ease-in-out infinite;
 }
 
-.catalog-image-loading-cube {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  transform-style: preserve-3d;
-  animation: product-loader-cube 3.6s linear infinite;
+.catalog-image-loading-orbit > img {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  object-fit: contain;
 }
 
-.catalog-image-loading-face {
+.catalog-image-loading-satellite {
   position: absolute;
-  inset: 0;
-  border: 1px solid color-mix(in oklch, var(--brand) 78%, white);
-  background: color-mix(in oklch, var(--brand) 18%, transparent);
-  box-shadow: inset 0 0 18px color-mix(in oklch, var(--brand) 20%, transparent);
+  top: 12px;
+  right: 20px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--catalog-gold);
+  box-shadow:
+    0 0 8px var(--catalog-gold),
+    0 0 18px color-mix(in oklch, var(--catalog-gold) 55%, transparent);
+  animation: catalog-loading-satellite-pulse 1.8s ease-in-out infinite;
 }
 
-.catalog-image-loading-face--front {
-  transform: translateZ(21px);
+.catalog-image-loading-content > p:first-of-type {
+  color: color-mix(in oklch, var(--foreground) 78%, var(--catalog-gold));
 }
 
-.catalog-image-loading-face--right {
-  transform: rotateY(90deg) translateZ(21px);
+.catalog-image-loading-content h2 {
+  color: var(--catalog-gold);
+  font-size: 1.35rem;
+  letter-spacing: 0.015em;
 }
 
-.catalog-image-loading-face--top {
-  transform: rotateX(90deg) translateZ(21px);
+.catalog-image-loading-dots {
+  margin-left: 0.14em;
+  color: var(--catalog-gold-dim);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  animation: catalog-loading-dots 1.3s ease-in-out infinite;
+}
+
+.catalog-image-loading-tagline {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: color-mix(in oklch, var(--foreground) 40%, transparent);
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  text-align: center;
 }
 
 .catalog-image-loading-progress {
-  height: 4px;
+  width: min(220px, 70vw);
+  height: 2px;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--foreground) 10%, transparent);
+  background: color-mix(in oklch, var(--catalog-gold) 16%, transparent);
 }
 
 .catalog-image-loading-progress > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--brand), var(--brand-2));
-  box-shadow: 0 0 16px var(--brand-glow);
+  background: linear-gradient(90deg, var(--catalog-gold-dim), var(--catalog-gold));
+  box-shadow: 0 0 12px color-mix(in oklch, var(--catalog-gold) 48%, transparent);
   transition: width 240ms ease-out;
 }
 
@@ -217,6 +280,32 @@ input[type="password"]::-webkit-textfield-decoration-container {
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes catalog-loading-ring-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes catalog-loading-logo-ring {
+  50% {
+    transform: scale(1.035);
+    opacity: 0.58;
+  }
+}
+
+@keyframes catalog-loading-satellite-pulse {
+  50% {
+    opacity: 0.5;
+    transform: scale(0.75);
+  }
+}
+
+@keyframes catalog-loading-dots {
+  50% {
+    opacity: 0.5;
   }
 }
 
@@ -255,8 +344,10 @@ input[type="password"]::-webkit-textfield-decoration-container {
   .product-image-loader__cube,
   .product-image-loader__orbit::before,
   .catalog-image-loading-screen,
-  .catalog-image-loading-cube,
-  .catalog-image-loading-orbit::before {
+  .catalog-image-loading-orbit::before,
+  .catalog-image-loading-rings > span:last-child,
+  .catalog-image-loading-satellite,
+  .catalog-image-loading-dots {
     animation: none;
   }
 
