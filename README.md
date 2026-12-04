@@ -41,37 +41,35 @@ El proyecto está desarrollado con un enfoque modular y moderno para garantizar 
 # ⚙️ Requisitos Previos
 Para ejecutar o modificar este proyecto localmente se recomienda contar con un entorno de desarrollo de Node.js o el gestor de paquetes de tu preferencia (NPM, Yarn o Bun).
 
-🚀 Instalación y Uso Local
-Clonar el repositorio:
+## 🚀 Instalación y uso local
 
-```Bash
+Cloná el repositorio e instalá las dependencias:
+
+```bash
 git clone https://github.com/leoogomez7/lrg-store-shop.git
 cd lrg-store-shop
-Instalar dependencias:
-
-Bash
 npm install
-# o bien
-bun install
-Ejecutar el servidor local de desarrollo:
-
-Bash
 npm run dev
-# o bien
-bun run dev
-Compilar para producción:
+```
 
-Bash
+Para compilar para producción:
+
+```bash
 npm run build
-# o bien
-bun run build
-📁 Estructura del Proyecto
-Plaintext
+```
+
+## 📁 Estructura del proyecto
+
+```text
+├── api/                 # API del despliegue
 ├── public/              # Recursos estáticos (logos, favicons, imágenes base)
-├── src/                 # Código fuente de la tienda en línea
-│   ├── assets/          # Imágenes de productos, banners e iconos
-│   ├── components/      # Componentes UI (módulos de tienda, carrito, tarjetas)
-│   └── App.jsx / App.tsx# Entrada principal de la aplicación e-commerce
-├── .gitignore           # Archivos e historial ignorados por Git
-├── package.json         # Dependencias y scripts de ejecución
-└── README.md            # Documentación oficial del proyecto
+├── scripts/             # Scripts de compilación y despliegue
+├── src/                 # Código fuente
+│   ├── components/      # Componentes de interfaz
+│   ├── config/          # Configuración de marcas
+│   ├── routes/          # Rutas de la aplicación
+│   ├── server/          # Funciones del servidor
+│   └── services/        # Servicios de datos
+├── package.json         # Dependencias y scripts
+└── README.md            # Documentación del proyecto
+```
