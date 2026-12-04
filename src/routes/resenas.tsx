@@ -122,7 +122,7 @@ function ReviewsPage() {
             logoBrandSlug="store-shop"
           />
 
-          <main className="py-6">
+          <main className="pt-4 pb-6">
             <header>
               <p className="text-xs tracking-[0.2em] text-muted-foreground uppercase">Opiniones</p>
               <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Reseñas</h1>
