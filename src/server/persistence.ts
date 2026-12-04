@@ -10,6 +10,7 @@ import {
 } from "@/lib/product-slug";
 import {
   assessStockReservation,
+  countReservationBuyersAhead,
   getInventoryKey,
   splitInventoryKey,
   STOCK_RESERVATION_TTL_MS,
@@ -240,6 +241,7 @@ export type CartReservationStatus = {
   expiresAt?: string;
   availableQuantity: number;
   queuePosition?: number;
+  buyersAhead?: number;
 };
 
 type CartReservationRequest = {
@@ -389,7 +391,7 @@ export const reserveCartStock = createServerFn({ method: "POST" })
           const queueResult = await transaction.execute({
             sql: `SELECT ownerId, requestedAt FROM stock_reservation_queue
                   WHERE inventoryKey = ? AND updatedAt > ?
-                  ORDER BY requestedAt ASC, ownerId ASC`,
+                  ORDER BY requestedAt ASC, rowid ASC`,
             args: [inventoryKey, staleQueueBefore],
           });
           const queueRows = queueResult.rows.flatMap((row) =>
@@ -463,13 +465,28 @@ export const reserveCartStock = createServerFn({ method: "POST" })
         if (assessment.state === "waiting" && !hasOwnActiveReservation) {
           const queueResult = await transaction.execute({
             sql: `SELECT ownerId FROM stock_reservation_queue WHERE inventoryKey = ? AND updatedAt > ?
-                  ORDER BY requestedAt ASC, ownerId ASC`,
+                  ORDER BY requestedAt ASC, rowid ASC`,
             args: [inventoryKey, staleQueueBefore],
           });
           const position = queueResult.rows.findIndex((row) => row["ownerId"] === data.ownerId);
           if (position >= 0) queuePosition = position + 1;
         }
-        statuses.push({ id: item.id, inventoryKey, ...assessment, ...(queuePosition ? { queuePosition } : {}) });
+        const buyersAhead =
+          assessment.state === "waiting"
+            ? countReservationBuyersAhead({
+                ownerId: data.ownerId,
+                records,
+                queuePosition,
+                now,
+              })
+            : undefined;
+        statuses.push({
+          id: item.id,
+          inventoryKey,
+          ...assessment,
+          ...(queuePosition ? { queuePosition } : {}),
+          ...(buyersAhead !== undefined ? { buyersAhead } : {}),
+        });
       }
       await transaction.commit();
       return statuses;
@@ -524,13 +541,14 @@ export const getCartStockReservationStatus = createServerFn({ method: "POST" })
         sql: "SELECT ownerId, visitId, quantity, expiresAt FROM stock_reservations WHERE inventoryKey = ?",
         args: [inventoryKey],
       });
+      const records = readReservationRecords(reservationResult.rows);
       const assessment = assessStockReservation({
         stock: inventory.stock,
         stockUnlimited: inventory.stockUnlimited,
         ownerId: data.ownerId,
         visitId: data.visitId,
         requestedQuantity: item.quantity,
-        records: readReservationRecords(reservationResult.rows),
+        records,
         now,
       });
       let queuePosition: number | undefined;
@@ -538,7 +556,7 @@ export const getCartStockReservationStatus = createServerFn({ method: "POST" })
       if (state === "available" || (state === "waiting" && !assessment.expiresAt)) {
         const queueResult = await database.execute({
           sql: `SELECT ownerId FROM stock_reservation_queue WHERE inventoryKey = ? AND updatedAt > ?
-                ORDER BY requestedAt ASC, ownerId ASC`,
+                ORDER BY requestedAt ASC, rowid ASC`,
           args: [inventoryKey, staleQueueBefore],
         });
         const queueRows = queueResult.rows;
@@ -553,13 +571,29 @@ export const getCartStockReservationStatus = createServerFn({ method: "POST" })
       } else if (state === "waiting") {
         const queueResult = await database.execute({
           sql: `SELECT ownerId FROM stock_reservation_queue WHERE inventoryKey = ? AND updatedAt > ?
-                ORDER BY requestedAt ASC, ownerId ASC`,
+                ORDER BY requestedAt ASC, rowid ASC`,
           args: [inventoryKey, staleQueueBefore],
         });
         const position = queueResult.rows.findIndex((row) => row["ownerId"] === data.ownerId);
         if (position >= 0) queuePosition = position + 1;
       }
-      statuses.push({ id: item.id, inventoryKey, ...assessment, state, ...(queuePosition ? { queuePosition } : {}) });
+      const buyersAhead =
+        state === "waiting"
+          ? countReservationBuyersAhead({
+              ownerId: data.ownerId,
+              records,
+              queuePosition,
+              now,
+            })
+          : undefined;
+      statuses.push({
+        id: item.id,
+        inventoryKey,
+        ...assessment,
+        state,
+        ...(queuePosition ? { queuePosition } : {}),
+        ...(buyersAhead !== undefined ? { buyersAhead } : {}),
+      });
     }
     return statuses;
   });

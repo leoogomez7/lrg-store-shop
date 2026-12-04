@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getBrand } from "@/config/brands";
 import { catalogQueries } from "@/services/catalog.service";
+import { canonicalUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/$brand/")({
   loader: ({ params }) => {
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/$brand/")({
   },
   head: ({ params }) => {
     const brand = getBrand(params.brand);
-    const title = brand?.name ?? "LRG Store Shop";
+    const title = brand ? `${brand.name} | LRG Store Shop` : "LRG Store Shop";
     const description = brand?.description ?? "Ecosistema de marcas LRG Store Shop.";
     return {
       meta: [
@@ -26,8 +27,15 @@ export const Route = createFileRoute("/$brand/")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "robots", content: "index,follow" },
       ],
       links: [
+        {
+          rel: "canonical",
+          href: canonicalUrl(`/${brand?.slug ?? params.brand}/productos`),
+        },
         {
           rel: "icon",
           href: brand?.favicon ?? "/favicon.ico",

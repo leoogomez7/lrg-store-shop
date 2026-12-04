@@ -36,6 +36,7 @@ import { catalogQueries } from "@/services/catalog.service";
 import { applyAdminSettings, refreshBrandData } from "@/config/brands";
 import { productMatchesSearch } from "@/data/products";
 import { getVisiblePaginationItems } from "@/lib/pagination";
+import { canonicalUrl } from "@/lib/seo";
 
 const searchSchema = z.object({
   q: z.string().optional(),
@@ -70,7 +71,15 @@ export const Route = createFileRoute("/productos")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "LRG Store Shop" },
+      {
+        name: "twitter:description",
+        content:
+          "Explorá todos los productos del ecosistema LRG Store Shop: gaming, perfumería árabe y diseño web.",
+      },
+      { name: "robots", content: "index,follow" },
     ],
+    links: [{ rel: "canonical", href: canonicalUrl("/") }],
   }),
   component: ProductosPage,
 });

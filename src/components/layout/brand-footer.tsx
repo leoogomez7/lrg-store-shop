@@ -35,6 +35,7 @@ import {
   type StoreShopContact,
   type StoreShopContactItem,
 } from "@/config/brands";
+import { WEB_DEVELOPER_URL } from "@/lib/seo";
 
 function TikTokIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -385,16 +386,23 @@ function BrandFooterContent({
         )}
       </div>
       <div className="border-t border-border/60 py-6">
-        <Link
-          to="/"
-          className="block w-full px-4 text-xs text-muted-foreground transition-colors hover:text-foreground sm:px-6 lg:px-8"
-        >
-          © {new Date().getFullYear()}{" "}
-          {section === "admin" || section === "account"
-            ? "LRG Store Shop"
-            : `LRG Store Shop · ${brand.name}`}
-          . Todos los derechos reservados.
-        </Link>
+        <div className="flex w-full flex-col gap-3 px-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <Link to="/" className="transition-colors hover:text-foreground">
+            © {new Date().getFullYear()}{" "}
+            {section === "admin" || section === "account"
+              ? "LRG Store Shop"
+              : `LRG Store Shop · ${brand.name}`}
+            . Todos los derechos reservados.
+          </Link>
+          <a
+            href={WEB_DEVELOPER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-foreground"
+          >
+            Web diseñada por lrg-web-developer.vercel.app
+          </a>
+        </div>
       </div>
     </footer>
   );

@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { webDesignConfig } from "@/config/brands/web-developer.config";
+import { canonicalUrl } from "@/lib/seo";
 
 const reviews = [
   {
@@ -73,7 +74,21 @@ export const Route = createFileRoute("/resenas")({
     meta: [
       { title: "Reseñas | LRG Store Shop" },
       { name: "description", content: "Opiniones verificadas de clientes de LRG Store Shop." },
+      { name: "robots", content: "index,follow" },
+      { property: "og:title", content: "Reseñas | LRG Store Shop" },
+      {
+        property: "og:description",
+        content: "Conocé las opiniones de clientes de LRG Store Shop.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Reseñas | LRG Store Shop" },
+      {
+        name: "twitter:description",
+        content: "Conocé las opiniones de clientes de LRG Store Shop.",
+      },
     ],
+    links: [{ rel: "canonical", href: canonicalUrl("/resenas") }],
   }),
   component: ReviewsPage,
 });

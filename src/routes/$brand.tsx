@@ -17,7 +17,7 @@ export const Route = createFileRoute("/$brand")({
   },
   head: ({ params }) => {
     const brand = getBrand(params.brand);
-    const title = brand?.name ?? "LRG Store Shop";
+    const title = brand ? `${brand.name} | LRG Store Shop` : "LRG Store Shop";
     const description = brand?.description ?? "Ecosistema de marcas LRG Store Shop.";
     const iconHref = brand?.favicon ?? "/LRG Store Shop PNG.png";
     return {
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/$brand")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "robots", content: "index,follow" },
       ],
       links: [
         { rel: "icon", href: iconHref, type: "image/png" },

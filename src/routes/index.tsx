@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CatalogPage } from "./productos";
 import { applyAdminSettings, refreshBrandData } from "@/config/brands";
 import { catalogQueries } from "@/services/catalog.service";
+import { canonicalUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
@@ -18,10 +19,29 @@ export const Route = createFileRoute("/")({
       { title: "LRG Store Shop" },
       {
         name: "description",
-        content: "Explorá todos los productos del ecosistema LRG Store Shop.",
+        content:
+          "Comprá productos de gaming, perfumería árabe y diseño web en LRG Store Shop. Explorá nuestras tiendas y encontrá lo que buscás.",
+      },
+      { name: "robots", content: "index,follow" },
+      { property: "og:title", content: "LRG Store Shop" },
+      {
+        property: "og:description",
+        content:
+          "Comprá productos de gaming, perfumería árabe y diseño web en LRG Store Shop. Explorá nuestras tiendas y encontrá lo que buscás.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "LRG Store Shop" },
+      {
+        name: "twitter:description",
+        content:
+          "Comprá productos de gaming, perfumería árabe y diseño web en LRG Store Shop. Explorá nuestras tiendas y encontrá lo que buscás.",
       },
     ],
-    links: [{ rel: "icon", href: "/LRG Store Shop PNG.png", type: "image/png" }],
+    links: [
+      { rel: "canonical", href: canonicalUrl("/") },
+      { rel: "icon", href: "/LRG Store Shop PNG.png", type: "image/png" },
+    ],
   }),
   component: HomePage,
 });

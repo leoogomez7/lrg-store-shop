@@ -31,6 +31,7 @@ import { catalogQueries } from "@/services/catalog.service";
 import { orders } from "@/data/orders";
 import { productMatchesSearch } from "@/data/products";
 import { getVisiblePaginationItems } from "@/lib/pagination";
+import { canonicalUrl } from "@/lib/seo";
 
 const searchSchema = z.object({
   q: z.string().optional(),
@@ -53,7 +54,7 @@ export const Route = createFileRoute("/$brand/productos")({
   },
   head: ({ params }) => {
     const brand = getBrand(params.brand);
-    const title = brand?.name ?? "LRG Store Shop";
+    const title = brand ? `${brand.name} | LRG Store Shop` : "LRG Store Shop";
     const description = brand
       ? `Explorá el catálogo completo de ${brand.name}: ${brand.keywords.join(", ")}.`
       : "Catálogo del ecosistema LRG Store Shop.";
@@ -65,8 +66,12 @@ export const Route = createFileRoute("/$brand/productos")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "robots", content: "index,follow" },
       ],
       links: [
+        { rel: "canonical", href: canonicalUrl(`/${brand?.slug ?? params.brand}/productos`) },
         {
           rel: "icon",
           href: brand?.favicon ?? "/LRG Store Shop PNG.png",

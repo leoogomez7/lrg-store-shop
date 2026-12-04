@@ -20,6 +20,7 @@ import { Route as ProductosRouteImport } from './routes/productos'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResenasRouteImport } from './routes/resenas'
 import { Route as SectoresRouteImport } from './routes/sectores'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as BrandIndexRouteImport } from './routes/$brand.index'
 import { Route as BrandProductosRouteImport } from './routes/$brand.productos'
 import { Route as AdminClientesRouteImport } from './routes/admin.clientes'
@@ -94,6 +95,11 @@ const ResenasRoute = ResenasRouteImport.update({
 const SectoresRoute = SectoresRouteImport.update({
   id: '/sectores',
   path: '/sectores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BrandIndexRoute = BrandIndexRouteImport.update({
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
@@ -241,6 +248,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
@@ -275,6 +283,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
@@ -310,6 +319,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/resenas'
     | '/sectores'
+    | '/sitemap.xml'
     | '/$brand/productos'
     | '/admin/clientes'
     | '/admin/configuracion'
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/resenas'
     | '/sectores'
+    | '/sitemap.xml'
     | '/$brand/productos'
     | '/admin/clientes'
     | '/admin/configuracion'
@@ -375,6 +386,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/resenas'
     | '/sectores'
+    | '/sitemap.xml'
     | '/$brand/productos'
     | '/admin/clientes'
     | '/admin/configuracion'
@@ -409,6 +421,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   ResenasRoute: typeof ResenasRoute
   SectoresRoute: typeof SectoresRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiCronBackupRoute: typeof ApiCronBackupRoute
   ApiMercadopagoWebhookRoute: typeof ApiMercadopagoWebhookRoute
 }
@@ -490,6 +503,13 @@ declare module '@tanstack/react-router' {
       path: '/sectores'
       fullPath: '/sectores'
       preLoaderRoute: typeof SectoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$brand/': {
@@ -708,6 +728,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   ResenasRoute: ResenasRoute,
   SectoresRoute: SectoresRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiCronBackupRoute: ApiCronBackupRoute,
   ApiMercadopagoWebhookRoute: ApiMercadopagoWebhookRoute,
 }

@@ -173,18 +173,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      {
+        name: "google-site-verification",
+        content: "T2IFNsSSGhSAF5JqtR-bhBUrI8t7y2jWNVRedEmgG7w",
+      },
       { title: "LRG Store Shop" },
       {
         name: "description",
         content:
-          "Un negocio, tres sectores: gaming, perfumería árabe y software. Conectá con tus pasiones y descubrí una nueva forma de pontenciar tu día a día.",
+          "Un negocio, tres sectores: gaming, perfumería árabe y software. Conectá con tus pasiones y descubrí una nueva forma de potenciar tu día a día.",
       },
-      { name: "author", content: "LRG" },
+      { name: "author", content: "LRG Store Shop" },
       { property: "og:title", content: "LRG Store Shop" },
       {
         property: "og:description",
         content:
-          "Un negocio, tres sectores: gaming, perfumería árabe y software. Conectá con tus pasiones y descubrí una nueva forma de pontenciar tu día a día.",
+          "Un negocio, tres sectores: gaming, perfumería árabe y software. Conectá con tus pasiones y descubrí una nueva forma de potenciar tu día a día.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -192,7 +196,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "twitter:description",
         content:
-          "Un negocio, tres sectores: gaming, perfumería árabe y software. Conectá con tus pasiones y descubrí una nueva forma de pontenciar tu día a día.",
+          "Un negocio, tres sectores: gaming, perfumería árabe y software. Conectá con tus pasiones y descubrí una nueva forma de potenciar tu día a día.",
       },
       { property: "og:image", content: "/LRG Store Shop PNG.png" },
       { name: "twitter:image", content: "/LRG Store Shop PNG.png" },

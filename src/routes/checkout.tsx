@@ -78,6 +78,15 @@ function CheckoutPage() {
           return state !== "reserved" && state !== "unlimited";
         })
       : undefined;
+  const blockedReservationStatus = blockedReservation
+    ? stockReservationStatuses[blockedReservation.id]
+    : undefined;
+  const waitingQueueMessage =
+    blockedReservationStatus?.buyersAhead === undefined
+      ? "No se pudo calcular cuántos compradores hay delante. Volvé al carrito para actualizar la espera."
+      : `Hay ${blockedReservationStatus.buyersAhead} ${
+          blockedReservationStatus.buyersAhead === 1 ? "comprador" : "compradores"
+        } delante de vos para «${blockedReservation?.name}». Volvé al carrito para seguir el tiempo.`;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { user, isAuthenticated, isLoading: kindeLoading } = useKindeAuth();
@@ -787,8 +796,8 @@ function CheckoutPage() {
             >
               {stockReservationsLoading
                 ? "Verificando la prioridad de compra de tu carrito…"
-                : stockReservationStatuses[blockedReservation.id]?.state === "waiting"
-                  ? `Otro comprador tiene prioridad sobre «${blockedReservation.name}». ${stockReservationStatuses[blockedReservation.id]?.queuePosition ? `Estás en el lugar ${stockReservationStatuses[blockedReservation.id]?.queuePosition} de espera. ` : "Esperá a que se libere el producto. "}Volvé al carrito para seguir el tiempo.`
+                : blockedReservationStatus?.state === "waiting"
+                  ? waitingQueueMessage
                   : stockReservationStatuses[blockedReservation.id]?.state === "sold"
                     ? `«${blockedReservation.name}» ya no tiene stock porque otro cliente lo compró.`
                     : stockReservationStatuses[blockedReservation.id]?.state === "expired"

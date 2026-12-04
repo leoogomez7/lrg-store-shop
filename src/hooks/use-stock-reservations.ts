@@ -49,6 +49,7 @@ export function useStockReservations({
 
   const [statuses, setStatuses] = useState<Record<string, CartReservationStatus>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [isUpdatingPriority, setIsUpdatingPriority] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const reservationItems = useMemo(
     () => items.map((item) => ({ id: item.id, quantity: item.quantity })),
@@ -122,7 +123,8 @@ export function useStockReservations({
   useEffect(() => {
     if (!enabled || !hydrated || !ownerId || !reservationItems.length) return;
     let active = true;
-    const refresh = async () => {
+    const refresh = async (priorityExpired = false) => {
+      if (priorityExpired) setIsUpdatingPriority(true);
       if (refreshInFlightRef.current) return;
       refreshInFlightRef.current = true;
       try {
@@ -147,6 +149,7 @@ export function useStockReservations({
         console.error("No se pudo actualizar la prioridad del carrito:", error);
       } finally {
         refreshInFlightRef.current = false;
+        setIsUpdatingPriority(false);
       }
     };
 
@@ -160,7 +163,13 @@ export function useStockReservations({
           status.expiresAt &&
           new Date(status.expiresAt).getTime() <= currentTime,
       );
-      if (reservationExpired) void refresh();
+      const waitingPriorityExpired = Object.values(statusesRef.current).some(
+        (status) =>
+          status.state === "waiting" &&
+          status.expiresAt &&
+          new Date(status.expiresAt).getTime() <= currentTime,
+      );
+      if (reservationExpired || waitingPriorityExpired) void refresh(waitingPriorityExpired);
     }, 1_000);
     return () => {
       active = false;
@@ -174,5 +183,5 @@ export function useStockReservations({
     return status === "reserved" || status === "unlimited";
   });
 
-  return { statuses, now, isLoading, canProceed };
+  return { statuses, now, isLoading, isUpdatingPriority, canProceed };
 }

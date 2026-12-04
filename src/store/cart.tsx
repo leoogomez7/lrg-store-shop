@@ -127,8 +127,8 @@ export function CartProvider({
           data: { ownerId: reservationOwnerId, inventoryKeys: ids },
         });
       }
-      toast.info("Se venció la prioridad de compra", {
-        description: "Quitamos del carrito los productos cuya reserva llegó a cero.",
+      toast.info("Sacando producto...", {
+        description: "Se venció la prioridad de compra y retiramos el producto del carrito.",
       });
     },
     [reservationOwnerId],
@@ -319,6 +319,7 @@ export function CartProvider({
       stockReservationStatuses: stockReservations.statuses,
       stockReservationNow: stockReservations.now,
       stockReservationsLoading: stockReservations.isLoading,
+      stockReservationsUpdatingPriority: stockReservations.isUpdatingPriority,
       canProceedToCheckout: stockReservations.canProceed,
       count,
       subtotal,

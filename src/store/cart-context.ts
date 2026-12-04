@@ -9,6 +9,7 @@ export type CartContextValue = {
   stockReservationStatuses: Record<string, CartReservationStatus>;
   stockReservationNow: number;
   stockReservationsLoading: boolean;
+  stockReservationsUpdatingPriority: boolean;
   canProceedToCheckout: boolean;
   count: number;
   subtotal: number;

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SectorsContent } from "@/components/sectors-content";
+import { canonicalUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/sectores")({
   head: () => ({
@@ -17,7 +18,14 @@ export const Route = createFileRoute("/sectores")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Elegí tu sector — LRG Store Shop" },
+      {
+        name: "twitter:description",
+        content: "Tres sectores independientes dentro del negocio LRG Store Shop.",
+      },
+      { name: "robots", content: "index,follow" },
     ],
+    links: [{ rel: "canonical", href: canonicalUrl("/sectores") }],
   }),
   component: SectorsContent,
 });

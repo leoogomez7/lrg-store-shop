@@ -49,6 +49,7 @@ import { getProductVariantIdentityFromPublicSlug } from "@/lib/product-slug";
 import { catalogQueries } from "@/services/catalog.service";
 import { useCart } from "@/store/cart-context";
 import { useNavigate } from "@tanstack/react-router";
+import { canonicalUrl } from "@/lib/seo";
 
 const formatInstallmentPrice = (value: number) =>
   new Intl.NumberFormat("es-AR", {
@@ -104,6 +105,7 @@ export const Route = createFileRoute("/$brand/producto/$slug")({
     return {
       name: product.name,
       short: product.short,
+      brandSlug: refreshedBrand.slug,
       brandName: refreshedBrand.name,
       favicon: refreshedBrand.favicon,
       configuredCategories: refreshedBrand.categories,
@@ -113,22 +115,35 @@ export const Route = createFileRoute("/$brand/producto/$slug")({
       configuredFreeShippingThreshold: refreshedBrand.shipping?.freeShippingThreshold ?? 0,
     };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, params }) => {
     if (!loaderData) {
       return {
         meta: [{ title: "Producto no disponible" }, { name: "robots", content: "noindex" }],
       };
     }
+    const title = `${loaderData.name} | ${loaderData.brandName} | LRG Store Shop`;
+    const description =
+      loaderData.short ||
+      `Conocé ${loaderData.name} en ${loaderData.brandName}, disponible en LRG Store Shop.`;
     return {
       meta: [
-        { title: loaderData.brandName },
-        { name: "description", content: loaderData.short },
-        { property: "og:title", content: `${loaderData.name} — LRG Store Shop` },
-        { property: "og:description", content: loaderData.short },
+        { title },
+        { name: "description", content: description },
+        { name: "robots", content: "index,follow" },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
       ],
       links: [
+        {
+          rel: "canonical",
+          href: canonicalUrl(
+            `/${encodeURIComponent(loaderData.brandSlug)}/producto/${encodeURIComponent(params.slug)}`,
+          ),
+        },
         {
           rel: "icon",
           href: loaderData.favicon ?? "/LRG Store Shop PNG.png",

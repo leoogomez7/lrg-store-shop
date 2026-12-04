@@ -89,3 +89,26 @@ export function formatReservationCountdown(expiresAt: string, now: number) {
   const secondsText = String(seconds % 60).padStart(2, "0");
   return `${minutesText}:${secondsText}`;
 }
+
+export function countReservationBuyersAhead({
+  ownerId,
+  records,
+  queuePosition,
+  now,
+}: {
+  ownerId: string;
+  records: ReservationRecord[];
+  queuePosition?: number;
+  now: number;
+}) {
+  const activeBuyerCount = new Set(
+    records
+      .filter(
+        (record) =>
+          record.ownerId !== ownerId && new Date(record.expiresAt).getTime() > now,
+      )
+      .map((record) => record.ownerId),
+  ).size;
+  const queuedBuyersAhead = Math.max(0, (queuePosition ?? 1) - 1);
+  return activeBuyerCount + queuedBuyersAhead;
+}

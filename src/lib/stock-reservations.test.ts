@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assessStockReservation,
+  countReservationBuyersAhead,
   formatReservationCountdown,
   STOCK_RESERVATION_TTL_MS,
   type ReservationRecord,
@@ -79,5 +80,29 @@ describe("stock reservation leases", () => {
   it("renders a stable mm:ss countdown", () => {
     expect(formatReservationCountdown(new Date(now + 65_100).toISOString(), now)).toBe("01:06");
     expect(formatReservationCountdown(new Date(now - 1).toISOString(), now)).toBe("00:00");
+  });
+
+  it("counts active reservations and queued buyers ahead of the current visitor", () => {
+    const records = [
+      lease("user:first", 30_000),
+      lease("user:expired", -1),
+      lease("guest:current", 30_000),
+    ];
+    expect(
+      countReservationBuyersAhead({
+        ownerId: "guest:current",
+        records,
+        queuePosition: 3,
+        now,
+      }),
+    ).toBe(3);
+    expect(
+      countReservationBuyersAhead({
+        ownerId: "guest:current",
+        records,
+        queuePosition: 1,
+        now,
+      }),
+    ).toBe(1);
   });
 });

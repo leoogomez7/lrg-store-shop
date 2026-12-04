@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/store/cart-context";
 import { getAuthRole } from "@/lib/auth-role";
 import { catalogQueries } from "@/services/catalog.service";
+import { WEB_DEVELOPER_URL } from "@/lib/seo";
 
 export function BrandHeader({
   brand,
@@ -308,6 +309,14 @@ function BrandHeaderContent({
             className="font-display hidden text-sm font-semibold tracking-tight sm:block"
           >
             {brandLabel}
+          </a>
+          <a
+            href={WEB_DEVELOPER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden shrink-0 whitespace-nowrap text-[10px] text-muted-foreground transition-colors hover:text-foreground xl:inline-flex"
+          >
+            Web diseñada por lrg-web-developer.vercel.app
           </a>
 
           <div

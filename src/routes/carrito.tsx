@@ -61,28 +61,23 @@ function CartPage() {
     stockReservationStatuses,
     stockReservationNow,
     stockReservationsLoading,
+    stockReservationsUpdatingPriority,
     canProceedToCheckout,
   } = useCart();
-  const [checkoutRequested, setCheckoutRequested] = useState(false);
   const reservationsPending =
     stockReservationsLoading || items.some((item) => !stockReservationStatuses[item.id]);
   const waitingForReservation = items.some(
     (item) => stockReservationStatuses[item.id]?.state === "waiting",
   );
-  const canRequestCheckout = reservationsPending || waitingForReservation;
-  const reservationBlocked = items.some((item) =>
-    ["expired", "sold", "unavailable"].includes(stockReservationStatuses[item.id]?.state ?? ""),
-  );
-
-  useEffect(() => {
-    if (!checkoutRequested) return;
-    if (canProceedToCheckout) {
-      setCheckoutRequested(false);
-      void navigate({ to: "/checkout" });
-    } else if (!canRequestCheckout && reservationBlocked) {
-      setCheckoutRequested(false);
-    }
-  }, [canProceedToCheckout, canRequestCheckout, checkoutRequested, navigate, reservationBlocked]);
+  const checkoutButtonLabel = stockReservationsUpdatingPriority
+    ? "Cargando prioridad…"
+    : waitingForReservation
+      ? "Esperando disponibilidad…"
+      : reservationsPending
+        ? "Verificando prioridad…"
+        : canProceedToCheckout
+          ? "Ir a checkout"
+          : "Esperando disponibilidad de stock";
   const [brandSettingsReady, setBrandSettingsReady] = useState(false);
   const [couponCode, setCouponCode] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -194,7 +189,6 @@ function CartPage() {
     description: undefined as string | undefined,
     onConfirm: () => {},
   });
-
   return (
     <>
       <div className="theme-webdesign relative min-h-screen bg-background text-foreground">
@@ -313,11 +307,18 @@ function CartPage() {
                       ) : null}
                       {reservation?.state === "waiting" ? (
                         <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                          {countdown
-                            ? `Otro comprador tiene prioridad. Se libera en ${countdown}.`
-                            : reservation.queuePosition
-                              ? `Estás en espera, lugar ${reservation.queuePosition}. Te reservaremos el producto cuando quede disponible.`
-                              : "Otro carrito está antes que el tuyo; te avisaremos cuando se libere el producto."}
+                          {stockReservationsUpdatingPriority &&
+                          countdown === "00:00"
+                            ? "Cargando prioridad..."
+                            : reservation.buyersAhead !== undefined
+                              ? `Hay ${reservation.buyersAhead} ${
+                                  reservation.buyersAhead === 1 ? "comprador" : "compradores"
+                                } delante de vos.${
+                                  countdown
+                                    ? ` Se libera en ${countdown}.`
+                                    : " Te reservaremos el producto cuando quede disponible."
+                                }`
+                              : "Estás en espera. Te reservaremos el producto cuando quede disponible."}
                         </p>
                       ) : null}
                       {reservation?.state === "expired" ? (
@@ -541,21 +542,15 @@ function CartPage() {
                     <div className="pt-2">
                       <Button
                         className="h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90"
-                        disabled={!canProceedToCheckout && !canRequestCheckout}
+                        disabled={!canProceedToCheckout}
                         onClick={() => {
                           if (canProceedToCheckout) {
                             void navigate({ to: "/checkout" });
-                            return;
                           }
-                          if (canRequestCheckout) setCheckoutRequested(true);
                         }}
                       >
                         <CreditCard className="size-4" />
-                        {checkoutRequested
-                          ? "Verificando prioridad…"
-                          : canProceedToCheckout
-                            ? "Ir a checkout"
-                            : "Esperando disponibilidad de stock"}
+                        {checkoutButtonLabel}
                       </Button>
                     </div>
                   </dl>
