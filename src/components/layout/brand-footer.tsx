@@ -333,38 +333,22 @@ function BrandFooterContent({
         <div>
           <h3 className="text-sm font-semibold">Tiendas</h3>
           <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-            {getStoreNavigation().map((item) =>
-              item.slug === "store-shop" ? (
-                <li key={item.slug}>
-                  <Link
-                    to="/"
-                    className="inline-flex items-center gap-2 transition-colors hover:text-foreground"
-                  >
-                    <BrandMark
-                      compact
-                      brandSlug={item.slug}
-                      className="h-9 w-9 shrink-0 justify-center"
-                    />
-                    {item.name}
-                  </Link>
-                </li>
-              ) : (
-                <li key={item.slug}>
-                  <Link
-                    to="/$brand/productos"
-                    params={{ brand: item.slug }}
-                    className="inline-flex items-center gap-2 transition-colors hover:text-foreground"
-                  >
-                    <BrandMark
-                      compact
-                      brandSlug={item.slug}
-                      className="h-9 w-9 shrink-0 justify-center"
-                    />
-                    {item.name}
-                  </Link>
-                </li>
-              ),
-            )}
+            {getStoreNavigation().map((item) => (
+              <li key={item.slug}>
+                <Link
+                  to="/$brand/productos"
+                  params={{ brand: item.slug }}
+                  className="inline-flex items-center gap-2 transition-colors hover:text-foreground"
+                >
+                  <BrandMark
+                    compact
+                    brandSlug={item.slug}
+                    className="h-9 w-9 shrink-0 justify-center"
+                  />
+                  {item.name}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
         {(hasContactItems || hasSocialItems || hasReviewItems) && (

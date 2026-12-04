@@ -240,7 +240,7 @@ function AdminClients() {
   const storeOptions = [
     ["arcade", "LRG Arcade"],
     ["scents", "LRG Scents"],
-    ["web-design", "LRG Web Developer"],
+    ["web-developer", "LRG Web Developer"],
   ] as const;
   const sortOptions = [
     ["name_asc", "Cliente: A-Z"],

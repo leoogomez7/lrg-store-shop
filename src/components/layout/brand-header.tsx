@@ -14,6 +14,7 @@ import {
   ContactRound,
   Settings,
   Search,
+  Star,
   X,
   LoaderCircle,
   User,
@@ -201,7 +202,7 @@ function BrandHeaderContent({
   const brandHref = displayBrandName ? "/productos" : `/${brand.slug}`;
 
   const otherBrands = brandList.filter((item) => item.slug !== effectiveSlug);
-  const tiendaMenuItems = [{ slug: "store-shop" as const, name: "LRG Store Shop" }, ...brandList];
+  const tiendaMenuItems = brandList;
   const buyMenuItems = [
     { slug: "store-shop" as const, name: "LRG Store Shop" },
     ...brandList.map((item) => ({
@@ -668,12 +669,25 @@ function BrandHeaderContent({
               </Link>
             </Button>
 
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="order-1 rounded-xl gap-2 px-2 sm:px-3"
+              title="Reseñas"
+            >
+              <Link to="/resenas" aria-label="Reseñas" title="Reseñas">
+                <Star className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Reseñas</span>
+              </Link>
+            </Button>
+
             <DropdownMenu modal={false} open={openMenu} onOpenChange={setOpenMenu}>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="order-1 rounded-xl gap-2 px-2 sm:px-3"
+                  className="order-2 rounded-xl gap-2 px-2 sm:px-3"
                   title="Tiendas"
                 >
                   <Store className="size-4" aria-hidden="true" />
@@ -681,41 +695,27 @@ function BrandHeaderContent({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-60 w-auto p-1">
-                {tiendaMenuItems.map((item) => {
-                  const content = (
-                    <>
+                {tiendaMenuItems.map((item) => (
+                  <DropdownMenuItem key={item.slug} asChild className="whitespace-nowrap">
+                    <Link
+                      to="/$brand/productos"
+                      params={{ brand: item.slug }}
+                      preload="intent"
+                      onClick={() => {
+                        if (
+                          typeof window !== "undefined" &&
+                          window.location.pathname === `/${item.slug}/productos`
+                        ) {
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }
+                        setOpenMenu(false);
+                      }}
+                    >
                       <BrandMark compact brandSlug={item.slug} className="shrink-0" />
                       <span>{item.name}</span>
-                    </>
-                  );
-                  const handleClick = () => {
-                    const nextHref =
-                      item.slug === "store-shop" ? "/productos" : `/${item.slug}/productos`;
-                    if (typeof window !== "undefined" && window.location.pathname === nextHref) {
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }
-                    setOpenMenu(false);
-                  };
-
-                  return item.slug === "store-shop" ? (
-                    <DropdownMenuItem key={item.slug} asChild className="whitespace-nowrap">
-                      <Link to="/productos" preload="intent" onClick={handleClick}>
-                        {content}
-                      </Link>
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem key={item.slug} asChild className="whitespace-nowrap">
-                      <Link
-                        to="/$brand/productos"
-                        params={{ brand: item.slug }}
-                        preload="intent"
-                        onClick={handleClick}
-                      >
-                        {content}
-                      </Link>
-                    </DropdownMenuItem>
-                  );
-                })}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

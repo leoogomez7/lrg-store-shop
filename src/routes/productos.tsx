@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { brandList, getStoreShopContact } from "@/config/brands";
-import { webDesignConfig } from "@/config/brands/web-design.config";
+import { webDesignConfig } from "@/config/brands/web-developer.config";
 import { catalogQueries } from "@/services/catalog.service";
 import { applyAdminSettings, refreshBrandData } from "@/config/brands";
 import { productMatchesSearch } from "@/data/products";
@@ -76,9 +76,19 @@ export const Route = createFileRoute("/productos")({
 });
 
 function ProductosPage() {
-  const search = Route.useSearch();
-  const { settings } = Route.useLoaderData();
-  const { data: products } = useSuspenseQuery(catalogQueries.catalogSummaries());
+  return <CatalogPage search={Route.useSearch()} settings={Route.useLoaderData().settings} />;
+}
+
+type CatalogPageProps = {
+  search: z.infer<typeof searchSchema>;
+  settings: Array<{ settingKey: string; settingValue: string }>;
+};
+
+export function CatalogPage({ search, settings }: CatalogPageProps) {
+  const { data: products } = useSuspenseQuery({
+    ...catalogQueries.catalogSummaries(),
+    refetchOnMount: "always",
+  });
   const [priceCurrencies, setPriceCurrencies] = useState<("ARS" | "USD")[]>(["ARS", "USD"]);
   const [brandDataVersion, setBrandDataVersion] = useState(0);
 

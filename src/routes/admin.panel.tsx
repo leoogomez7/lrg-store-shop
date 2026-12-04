@@ -86,7 +86,7 @@ function AdminDashboard() {
   const revenueKeyMap: Record<BrandSlug, "arcade" | "scents" | "webDesign"> = {
     arcade: "arcade",
     scents: "scents",
-    "web-design": "webDesign",
+    "web-developer": "webDesign",
   };
 
   const filteredProducts =

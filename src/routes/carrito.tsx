@@ -20,7 +20,7 @@ import { applyAdminSettings, getBrand, refreshBrandData } from "@/config/brands"
 import { BrandHeader } from "@/components/layout/brand-header";
 import { BrandFooter } from "@/components/layout/brand-footer";
 import { brandList } from "@/config/brands";
-import { webDesignConfig } from "@/config/brands/web-design.config";
+import { webDesignConfig } from "@/config/brands/web-developer.config";
 import {
   DropdownMenu,
   DropdownMenuTrigger,

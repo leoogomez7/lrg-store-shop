@@ -119,7 +119,10 @@ export const catalogService = {
   },
   listByBrand: async (brand: BrandSlug, loaded?: Product[]) => {
     const productsData = loaded ?? (await loadAllAdminProducts(brand));
-    const filtered = productsData.filter((product) => product.brand === brand);
+    const matchesBrand = (productBrand: string) =>
+      productBrand === brand ||
+      (brand === "web-developer" && productBrand === "web-design");
+    const filtered = productsData.filter((product) => matchesBrand(product.brand));
     const flattened = expandCatalogProducts(filtered);
     products.splice(0, products.length, ...productsData);
     return flattened;
@@ -203,7 +206,8 @@ export const orderService = {
       const current = totals.get(key) ?? { month, arcade: 0, scents: 0, webDesign: 0 };
       if (order.brand === "arcade") current.arcade += order.total;
       if (order.brand === "scents") current.scents += order.total;
-      if (order.brand === "web-design") current.webDesign += order.total;
+      if (order.brand === "web-developer" || order.brand === "web-design")
+        current.webDesign += order.total;
       totals.set(key, current);
     }
     return Array.from(totals.values());

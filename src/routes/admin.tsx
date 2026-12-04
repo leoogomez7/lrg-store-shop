@@ -57,7 +57,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { logout } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { webDesignConfig } from "@/config/brands/web-design.config";
+import { webDesignConfig } from "@/config/brands/web-developer.config";
 import { KINDE_LOGOUT_REDIRECT_URI, getKindeRedirectUri } from "@/lib/kinde";
 import { verifyAdminFinalPassword, verifyAdminPassword } from "@/server/admin-auth";
 import { loadAdminSettings } from "@/server/persistence";

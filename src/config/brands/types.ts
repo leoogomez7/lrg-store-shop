@@ -1,4 +1,4 @@
-export type BrandSlug = "arcade" | "scents" | "web-design";
+export type BrandSlug = "arcade" | "scents" | "web-developer";
 
 export type BrandSubcategory = {
   slug: string;

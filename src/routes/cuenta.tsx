@@ -41,7 +41,7 @@ import { KindeAuthGate } from "@/components/common/kinde-auth-gate";
 import { ProductCard } from "@/components/product/product-card";
 import { FilterChipList, type FilterChipItem } from "@/components/product/product-filters";
 import { LoadingState } from "@/components/common/loading-state";
-import { webDesignConfig } from "@/config/brands/web-design.config";
+import { webDesignConfig } from "@/config/brands/web-developer.config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

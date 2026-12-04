@@ -11,7 +11,7 @@ function getBrandLogo(slug: string) {
       return "/LRG Arcade PNG.png";
     case "scents":
       return "/LRG Scents PNG.png";
-    case "web-design":
+    case "web-developer":
       return "/LRG Web Developer PNG.png";
     default:
       return "/LRG Store Shop PNG.png";

@@ -1,10 +1,16 @@
-import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
+import { createFileRoute, notFound, Outlet, redirect } from "@tanstack/react-router";
 import { BrandHeader } from "@/components/layout/brand-header";
 import { BrandFooter } from "@/components/layout/brand-footer";
 import { getBrand } from "@/config/brands";
 
 export const Route = createFileRoute("/$brand")({
   loader: ({ params }) => {
+    if (params.brand === "web-design") {
+      throw redirect({
+        to: "/$brand/productos",
+        params: { brand: "web-developer" },
+      });
+    }
     const brand = getBrand(params.brand);
     if (!brand) throw notFound();
     return { brandSlug: brand.slug };

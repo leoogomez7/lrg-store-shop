@@ -1215,12 +1215,17 @@ export const listAdminProductsPage = createServerFn({ method: "POST" })
       sql: data.brand
         ? `SELECT productData FROM products
            WHERE json_extract(productData, '$.brand') = ?
+              ${data.brand === "web-developer" ? "OR json_extract(productData, '$.brand') = ?" : ""}
            ORDER BY COALESCE(json_extract(productData, '$.createdAt'), updatedAt) DESC, rowid DESC
             LIMIT 256 OFFSET ?`
         : `SELECT productData FROM products
            ORDER BY COALESCE(json_extract(productData, '$.createdAt'), updatedAt) DESC, rowid DESC
             LIMIT 256 OFFSET ?`,
-      args: data.brand ? [data.brand, data.offset] : [data.offset],
+      args: data.brand
+        ? data.brand === "web-developer"
+          ? ["web-developer", "web-design", data.offset]
+          : [data.brand, data.offset]
+        : [data.offset],
     });
 
     const products: Product[] = [];
@@ -1423,15 +1428,17 @@ export const getCatalogProductBySlug = createServerFn({ method: "POST" })
     const database = await ensureAdminTables();
     if (!database) return null;
     const identityLookup = getPublicSlugIdentityLookup(data.slug);
+    const brandValues =
+      data.brand === "web-developer" ? ["web-developer", "web-design"] : [data.brand];
     const result = await database.execute({
       sql: `SELECT json_remove(productData, '$.image', '$.images') AS productData FROM products
-            WHERE json_extract(productData, '$.brand') = ?
+            WHERE json_extract(productData, '$.brand') IN (${brandValues.map(() => "?").join(", ")})
               AND (
                 json_extract(productData, '$.slug') = ?
                 ${identityLookup.condition}
               )
             LIMIT 1`,
-      args: [data.brand, data.slug, ...identityLookup.args],
+      args: [...brandValues, data.slug, ...identityLookup.args],
     });
     const productData = result.rows[0]?.["productData"];
     if (typeof productData !== "string") return null;
@@ -1448,6 +1455,8 @@ export const getCatalogProductImages = createServerFn({ method: "POST" })
     const database = await ensureAdminTables();
     if (!database) return [];
     const identityLookup = getPublicSlugIdentityLookup(data.slug);
+    const brandValues =
+      data.brand === "web-developer" ? ["web-developer", "web-design"] : [data.brand];
     const result = await database.execute({
       sql: `SELECT CASE
               WHEN json_array_length(productData, '$.images') > 0
@@ -1456,7 +1465,7 @@ export const getCatalogProductImages = createServerFn({ method: "POST" })
             END AS images
             FROM products WHERE id = (
               SELECT id FROM products
-              WHERE json_extract(productData, '$.brand') = ?
+              WHERE json_extract(productData, '$.brand') IN (${brandValues.map(() => "?").join(", ")})
                 AND (
                   json_extract(productData, '$.slug') = ?
                   ${identityLookup.condition}
@@ -1464,7 +1473,7 @@ export const getCatalogProductImages = createServerFn({ method: "POST" })
               LIMIT 1
             )
             LIMIT 1`,
-      args: [data.brand, data.slug, ...identityLookup.args],
+      args: [...brandValues, data.slug, ...identityLookup.args],
     });
     const value = result.rows[0]?.["images"];
     if (typeof value !== "string") return [];
@@ -1484,15 +1493,18 @@ export const getRelatedCatalogProducts = createServerFn({ method: "POST" })
     const database = await ensureAdminTables();
     if (!database) return [];
     const identityLookup = getPublicSlugIdentityLookup(data.slug);
+    const brandValues =
+      data.brand === "web-developer" ? ["web-developer", "web-design"] : [data.brand];
+    const brandPlaceholders = brandValues.map(() => "?").join(", ");
     const targetResult = await database.execute({
       sql: `SELECT id, json_extract(productData, '$.category') AS category FROM products
-            WHERE json_extract(productData, '$.brand') = ?
+            WHERE json_extract(productData, '$.brand') IN (${brandPlaceholders})
               AND (
                 json_extract(productData, '$.slug') = ?
                 ${identityLookup.condition}
               )
             LIMIT 1`,
-      args: [data.brand, data.slug, ...identityLookup.args],
+      args: [...brandValues, data.slug, ...identityLookup.args],
     });
     const target = targetResult.rows[0];
     const productId = target?.["id"];
@@ -1502,13 +1514,13 @@ export const getRelatedCatalogProducts = createServerFn({ method: "POST" })
     const relatedResult = await database.execute({
       sql: `SELECT json_remove(productData, '$.image', '$.images') AS productData
             FROM products
-            WHERE json_extract(productData, '$.brand') = ?
+            WHERE json_extract(productData, '$.brand') IN (${brandPlaceholders})
               AND id <> ?
               AND json_extract(productData, '$.category') = ?
               AND COALESCE(json_extract(productData, '$.hidden'), 0) = 0
             ORDER BY COALESCE(json_extract(productData, '$.createdAt'), updatedAt) DESC, rowid DESC
             LIMIT 12`,
-      args: [data.brand, productId, category],
+      args: [...brandValues, productId, category],
     });
     return relatedResult.rows.flatMap((row) => {
       const value = row["productData"];

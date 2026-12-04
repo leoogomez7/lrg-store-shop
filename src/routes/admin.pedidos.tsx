@@ -315,7 +315,7 @@ const statuses: (OrderStatus | "todos")[] = [
   "cancelado",
 ];
 
-const brandsFilter: (BrandSlug | "todos")[] = ["todos", "arcade", "scents", "web-design"];
+const brandsFilter: (BrandSlug | "todos")[] = ["todos", "arcade", "scents", "web-developer"];
 
 const defaultShippingMethods = ["Físico", "Digital", "WhatsApp"];
 const defaultPaymentMethods = [
@@ -987,22 +987,22 @@ function AdminOrders() {
   const [availableShippingMethods, setAvailableShippingMethods] = useState<string[]>([]);
   const [availablePaymentMethodsByBrand, setAvailablePaymentMethodsByBrand] = useState<
     Record<BrandSlug, string[]>
-  >({ arcade: [], scents: [], "web-design": [] });
+  >({ arcade: [], scents: [], "web-developer": [] });
   const [availableShippingMethodsByBrand, setAvailableShippingMethodsByBrand] = useState<
     Record<BrandSlug, string[]>
-  >({ arcade: [], scents: [], "web-design": [] });
+  >({ arcade: [], scents: [], "web-developer": [] });
 
   useEffect(() => {
     void loadAdminSettings({ data: {} }).then((settings) => {
       const fallbackByBrand: Record<BrandSlug, string[]> = {
         arcade: defaultPaymentMethods,
         scents: defaultPaymentMethods,
-        "web-design": defaultPaymentMethods,
+        "web-developer": defaultPaymentMethods,
       };
       const fallbackShippingByBrand: Record<BrandSlug, string[]> = {
         arcade: defaultShippingMethods,
         scents: defaultShippingMethods,
-        "web-design": defaultShippingMethods,
+        "web-developer": defaultShippingMethods,
       };
       const readConfiguredMethodsByBrand = (
         settingKey: string,

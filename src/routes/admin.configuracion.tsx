@@ -188,7 +188,7 @@ function AdminConfiguration() {
           const nextBankCbus: Partial<Record<BrandSlug, string>> = {
             arcade: parsed.arcade ?? undefined,
             scents: parsed.scents ?? undefined,
-            "web-design": parsed["web-design"] ?? undefined,
+            "web-developer": parsed["web-developer"] ?? undefined,
           };
           setBankCbus(nextBankCbus);
           setBankCbu(nextBankCbus[selectedBrand] ?? "");
@@ -200,7 +200,7 @@ function AdminConfiguration() {
       const migratedCbus = {
         arcade: setting.settingValue,
         scents: setting.settingValue,
-        "web-design": setting.settingValue,
+        "web-developer": setting.settingValue,
       };
       setBankCbus(migratedCbus);
       setBankCbu(setting.settingValue);
@@ -214,7 +214,7 @@ function AdminConfiguration() {
   const saveBankCbu = () => {
     const value = bankCbu.trim();
     const next = applyBankCbuToAll
-      ? { arcade: value, scents: value, "web-design": value }
+      ? { arcade: value, scents: value, "web-developer": value }
       : { ...bankCbus, [selectedBrand]: value };
     setBankCbus(next);
     void saveAdminSetting({

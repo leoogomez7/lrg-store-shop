@@ -1,6 +1,6 @@
 import { arcadeConfig } from "./arcade.config";
 import { scentsConfig } from "./scents.config";
-import { webDesignConfig } from "./web-design.config";
+import { webDesignConfig } from "./web-developer.config";
 import { saveAdminSetting } from "@/server/persistence";
 import type {
   BrandCategory,
@@ -37,7 +37,15 @@ function persistAdminSetting(settingKey: string, value: unknown) {
 export function applyAdminSettings(settings: Array<{ settingKey: string; settingValue: string }>) {
   for (const setting of settings) {
     try {
-      remoteAdminSettings[setting.settingKey] = JSON.parse(setting.settingValue);
+      const parsed = JSON.parse(setting.settingValue) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const legacyRecord = parsed as Record<string, unknown>;
+        if ("web-design" in legacyRecord) {
+          legacyRecord["web-developer"] ??= legacyRecord["web-design"];
+          delete legacyRecord["web-design"];
+        }
+      }
+      remoteAdminSettings[setting.settingKey] = parsed;
     } catch {
       remoteAdminSettings[setting.settingKey] = setting.settingValue;
     }
@@ -51,14 +59,14 @@ function remoteSetting<T>(key: string): T | undefined {
 const defaultBrands: Record<BrandSlug, BrandConfig> = {
   arcade: arcadeConfig,
   scents: scentsConfig,
-  "web-design": webDesignConfig,
+  "web-developer": webDesignConfig,
 };
 
 function readStoredCategories(): Record<BrandSlug, BrandCategory[]> {
   const emptyCategories = {
     arcade: [],
     scents: [],
-    "web-design": [],
+    "web-developer": [],
   } satisfies Record<BrandSlug, BrandCategory[]>;
 
   try {
@@ -69,7 +77,7 @@ function readStoredCategories(): Record<BrandSlug, BrandCategory[]> {
     return {
       arcade: parsed.arcade ?? [],
       scents: parsed.scents ?? [],
-      "web-design": parsed["web-design"] ?? [],
+      "web-developer": parsed["web-developer"] ?? [],
     };
   } catch {
     return emptyCategories;
@@ -80,7 +88,7 @@ function readStoredContacts(): Record<BrandSlug, BrandConfig["contact"]> {
   const emptyContacts = {
     arcade: { email: "", phone: "", location: "" },
     scents: { email: "", phone: "", location: "" },
-    "web-design": { email: "", phone: "", location: "" },
+    "web-developer": { email: "", phone: "", location: "" },
   } satisfies Record<BrandSlug, BrandConfig["contact"]>;
 
   try {
@@ -92,7 +100,7 @@ function readStoredContacts(): Record<BrandSlug, BrandConfig["contact"]> {
     return {
       arcade: parsed.arcade ?? emptyContacts.arcade,
       scents: parsed.scents ?? emptyContacts.scents,
-      "web-design": parsed["web-design"] ?? emptyContacts["web-design"],
+      "web-developer": parsed["web-developer"] ?? emptyContacts["web-developer"],
     };
   } catch {
     return emptyContacts;
@@ -108,7 +116,7 @@ const defaultShippingConfig: Record<BrandSlug, BrandShippingConfig> = {
     freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD,
     methods: DEFAULT_SHIPPING_METHODS,
   },
-  "web-design": {
+  "web-developer": {
     freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD,
     methods: DEFAULT_SHIPPING_METHODS,
   },
@@ -118,7 +126,7 @@ function readStoredPaymentMethods(): Record<BrandSlug, BrandPaymentMethod[]> {
   const emptyPaymentMethods = {
     arcade: [],
     scents: [],
-    "web-design": [],
+    "web-developer": [],
   } satisfies Record<BrandSlug, BrandPaymentMethod[]>;
 
   try {
@@ -131,7 +139,7 @@ function readStoredPaymentMethods(): Record<BrandSlug, BrandPaymentMethod[]> {
       return {
         arcade: raw,
         scents: raw,
-        "web-design": raw,
+        "web-developer": raw,
       };
     }
     const parsed = raw as Partial<Record<BrandSlug, BrandPaymentMethod[]>>;
@@ -139,7 +147,7 @@ function readStoredPaymentMethods(): Record<BrandSlug, BrandPaymentMethod[]> {
     return {
       arcade: Array.isArray(parsed.arcade) ? parsed.arcade : [],
       scents: Array.isArray(parsed.scents) ? parsed.scents : [],
-      "web-design": Array.isArray(parsed["web-design"]) ? parsed["web-design"] : [],
+      "web-developer": Array.isArray(parsed["web-developer"]) ? parsed["web-developer"] : [],
     };
   } catch {
     return emptyPaymentMethods;
@@ -155,7 +163,7 @@ function readStoredShippingConfigs(): Record<BrandSlug, BrandShippingConfig> {
       return {
         arcade: { freeShippingThreshold: 0, methods: [] },
         scents: { freeShippingThreshold: 0, methods: [] },
-        "web-design": { freeShippingThreshold: 0, methods: [] },
+        "web-developer": { freeShippingThreshold: 0, methods: [] },
       };
     }
 
@@ -163,7 +171,7 @@ function readStoredShippingConfigs(): Record<BrandSlug, BrandShippingConfig> {
       return {
         arcade: { freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD, methods: raw },
         scents: { freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD, methods: raw },
-        "web-design": { freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD, methods: raw },
+        "web-developer": { freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD, methods: raw },
       };
     }
     const parsed = raw as Record<BrandSlug, BrandShippingConfig>;
@@ -176,25 +184,25 @@ function readStoredShippingConfigs(): Record<BrandSlug, BrandShippingConfig> {
         Array.isArray(config.methods) &&
         typeof config.freeShippingThreshold === "number"
         ? (config as BrandShippingConfig)
-        : defaultShippingConfig["web-design"];
+        : defaultShippingConfig["web-developer"];
     };
 
     return {
       arcade: normalizeShippingConfig(parsed.arcade),
       scents: normalizeShippingConfig(parsed.scents),
-      "web-design": normalizeShippingConfig(parsed["web-design"]),
+      "web-developer": normalizeShippingConfig(parsed["web-developer"]),
     };
   } catch {
     return {
       arcade: { freeShippingThreshold: 0, methods: [] },
       scents: { freeShippingThreshold: 0, methods: [] },
-      "web-design": { freeShippingThreshold: 0, methods: [] },
+      "web-developer": { freeShippingThreshold: 0, methods: [] },
     };
   }
 }
 
 function readStoredDiscounts(): Record<BrandSlug, BrandDiscount[]> {
-  const defaults = { arcade: [], scents: [], "web-design": [] } satisfies Record<
+  const defaults = { arcade: [], scents: [], "web-developer": [] } satisfies Record<
     BrandSlug,
     BrandDiscount[]
   >;
@@ -205,15 +213,15 @@ function readStoredDiscounts(): Record<BrandSlug, BrandDiscount[]> {
     );
     if (!raw) return defaults;
     if (Array.isArray(raw)) {
-      return { arcade: raw, scents: raw, "web-design": raw };
+      return { arcade: raw, scents: raw, "web-developer": raw };
     }
     const parsed = raw;
     return {
       arcade: Array.isArray(parsed.arcade) ? parsed.arcade : defaults.arcade,
       scents: Array.isArray(parsed.scents) ? parsed.scents : defaults.scents,
-      "web-design": Array.isArray(parsed["web-design"])
-        ? parsed["web-design"]
-        : defaults["web-design"],
+      "web-developer": Array.isArray(parsed["web-developer"])
+        ? parsed["web-developer"]
+        : defaults["web-developer"],
     };
   } catch {
     return defaults;
@@ -221,7 +229,7 @@ function readStoredDiscounts(): Record<BrandSlug, BrandDiscount[]> {
 }
 
 function readStoredProductSkus(): Record<BrandSlug, BrandSku[]> {
-  const defaults = { arcade: [], scents: [], "web-design": [] } satisfies Record<
+  const defaults = { arcade: [], scents: [], "web-developer": [] } satisfies Record<
     BrandSlug,
     BrandSku[]
   >;
@@ -231,7 +239,7 @@ function readStoredProductSkus(): Record<BrandSlug, BrandSku[]> {
     return {
       arcade: Array.isArray(raw.arcade) ? raw.arcade : [],
       scents: Array.isArray(raw.scents) ? raw.scents : [],
-      "web-design": Array.isArray(raw["web-design"]) ? raw["web-design"] : [],
+      "web-developer": Array.isArray(raw["web-developer"]) ? raw["web-developer"] : [],
     };
   } catch {
     return defaults;
@@ -271,17 +279,17 @@ const initialBrandState = (): Record<BrandSlug, BrandConfig> => {
       discounts: storedDiscounts.scents,
       productSkus: storedProductSkus.scents,
     },
-    "web-design": {
-      ...defaultBrands["web-design"],
-      categories: storedCategories["web-design"],
-      contact: storedContacts["web-design"],
-      payments: storedPaymentMethods["web-design"]
+    "web-developer": {
+      ...defaultBrands["web-developer"],
+      categories: storedCategories["web-developer"],
+      contact: storedContacts["web-developer"],
+      payments: storedPaymentMethods["web-developer"]
         .filter((method) => method.enabled)
         .map((method) => method.name),
-      paymentMethods: storedPaymentMethods["web-design"],
-      shipping: storedShippingConfigs["web-design"],
-      discounts: storedDiscounts["web-design"],
-      productSkus: storedProductSkus["web-design"],
+      paymentMethods: storedPaymentMethods["web-developer"],
+      shipping: storedShippingConfigs["web-developer"],
+      discounts: storedDiscounts["web-developer"],
+      productSkus: storedProductSkus["web-developer"],
     },
   };
 };
@@ -319,17 +327,17 @@ export function refreshBrandData() {
       discounts: storedDiscounts.scents,
       productSkus: storedProductSkus.scents,
     },
-    "web-design": {
-      ...defaultBrands["web-design"],
-      categories: storedCategories["web-design"],
-      contact: storedContacts["web-design"],
-      payments: storedPaymentMethods["web-design"]
+    "web-developer": {
+      ...defaultBrands["web-developer"],
+      categories: storedCategories["web-developer"],
+      contact: storedContacts["web-developer"],
+      payments: storedPaymentMethods["web-developer"]
         .filter((method) => method.enabled)
         .map((method) => method.name),
-      paymentMethods: storedPaymentMethods["web-design"],
-      shipping: storedShippingConfigs["web-design"],
-      discounts: storedDiscounts["web-design"],
-      productSkus: storedProductSkus["web-design"],
+      paymentMethods: storedPaymentMethods["web-developer"],
+      shipping: storedShippingConfigs["web-developer"],
+      discounts: storedDiscounts["web-developer"],
+      productSkus: storedProductSkus["web-developer"],
     },
   };
 
@@ -342,7 +350,7 @@ export function setBrandPaymentMethods(slug: BrandSlug, methods: BrandPaymentMet
   const next = {
     arcade: current.arcade,
     scents: current.scents,
-    "web-design": current["web-design"],
+    "web-developer": current["web-developer"],
   };
 
   next[slug] = methods;
@@ -361,7 +369,7 @@ export function setBrandShippingConfig(slug: BrandSlug, shippingConfig: BrandShi
   const next = {
     arcade: current.arcade,
     scents: current.scents,
-    "web-design": current["web-design"],
+    "web-developer": current["web-developer"],
   };
 
   next[slug] = shippingConfig;
@@ -396,7 +404,7 @@ export function setBrandProductSkus(slug: BrandSlug, skus: BrandSku[]) {
 export let brands: Record<BrandSlug, BrandConfig> = initialBrandState();
 export let brandList: BrandConfig[] = Object.values(brands);
 export const storeShopListing = { slug: "store-shop" as const, name: "LRG Store Shop" };
-export const getStoreNavigation = () => [storeShopListing, ...brandList];
+export const getStoreNavigation = () => brandList;
 
 const defaultStoreShopContact: StoreShopContact = {
   email: { text: "", href: "", logo: "" },
@@ -560,7 +568,7 @@ export async function setBrandCategories(slug: BrandSlug, categories: BrandCateg
   const next = {
     arcade: readStoredCategories().arcade,
     scents: readStoredCategories().scents,
-    "web-design": readStoredCategories()["web-design"],
+    "web-developer": readStoredCategories()["web-developer"],
   };
 
   next[slug] = categories;
@@ -580,7 +588,7 @@ export function setBrandContact(slug: BrandSlug, contact: Partial<BrandConfig["c
   const next = {
     arcade: { ...current.arcade },
     scents: { ...current.scents },
-    "web-design": { ...current["web-design"] },
+    "web-developer": { ...current["web-developer"] },
   };
 
   next[slug] = { ...next[slug], ...contact };
@@ -600,7 +608,8 @@ export function isBrandSlug(value: string): value is BrandSlug {
 
 export function getBrand(slug: string): BrandConfig | undefined {
   const fresh = refreshBrandData();
-  return isBrandSlug(slug) ? fresh[slug] : undefined;
+  const normalizedSlug = slug === "web-design" ? "web-developer" : slug;
+  return isBrandSlug(normalizedSlug) ? fresh[normalizedSlug] : undefined;
 }
 
 export type {

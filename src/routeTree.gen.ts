@@ -18,6 +18,7 @@ import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProductosRouteImport } from './routes/productos'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResenasRouteImport } from './routes/resenas'
 import { Route as SectoresRouteImport } from './routes/sectores'
 import { Route as BrandIndexRouteImport } from './routes/$brand.index'
 import { Route as BrandProductosRouteImport } from './routes/$brand.productos'
@@ -83,6 +84,11 @@ const ProductosRoute = ProductosRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResenasRoute = ResenasRouteImport.update({
+  id: '/resenas',
+  path: '/resenas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SectoresRoute = SectoresRouteImport.update({
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/productos': typeof ProductosRoute
   '/register': typeof RegisterRoute
+  '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/productos': typeof ProductosRoute
   '/register': typeof RegisterRoute
+  '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
@@ -265,6 +273,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/productos': typeof ProductosRoute
   '/register': typeof RegisterRoute
+  '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/productos'
     | '/register'
+    | '/resenas'
     | '/sectores'
     | '/$brand/productos'
     | '/admin/clientes'
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/productos'
     | '/register'
+    | '/resenas'
     | '/sectores'
     | '/$brand/productos'
     | '/admin/clientes'
@@ -362,6 +373,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/productos'
     | '/register'
+    | '/resenas'
     | '/sectores'
     | '/$brand/productos'
     | '/admin/clientes'
@@ -395,6 +407,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ProductosRoute: typeof ProductosRoute
   RegisterRoute: typeof RegisterRoute
+  ResenasRoute: typeof ResenasRoute
   SectoresRoute: typeof SectoresRoute
   ApiCronBackupRoute: typeof ApiCronBackupRoute
   ApiMercadopagoWebhookRoute: typeof ApiMercadopagoWebhookRoute
@@ -463,6 +476,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resenas': {
+      id: '/resenas'
+      path: '/resenas'
+      fullPath: '/resenas'
+      preLoaderRoute: typeof ResenasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sectores': {
@@ -686,6 +706,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ProductosRoute: ProductosRoute,
   RegisterRoute: RegisterRoute,
+  ResenasRoute: ResenasRoute,
   SectoresRoute: SectoresRoute,
   ApiCronBackupRoute: ApiCronBackupRoute,
   ApiMercadopagoWebhookRoute: ApiMercadopagoWebhookRoute,

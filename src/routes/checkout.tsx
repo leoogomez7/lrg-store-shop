@@ -116,8 +116,8 @@ function CheckoutPage() {
     };
   }, [navigate, paymentIntentId, paymentReturn, reservationOwnerId]);
 
-  // Choose brand from first item in cart if available, otherwise default to web-design
-  const firstBrandSlug = items[0]?.brand ?? "web-design";
+  // Choose brand from first item in cart if available, otherwise default to web-developer
+  const firstBrandSlug = items[0]?.brand ?? "web-developer";
   const brand = getBrand(firstBrandSlug)!;
 
   // Ensure header and footer are shown on checkout
@@ -244,7 +244,7 @@ function CheckoutPage() {
           setBankCbus({
             arcade: storedCbu,
             scents: storedCbu,
-            "web-design": storedCbu,
+            "web-developer": storedCbu,
           });
         }
       })

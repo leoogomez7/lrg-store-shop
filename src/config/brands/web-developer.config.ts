@@ -1,7 +1,7 @@
 import type { BrandConfig } from "./types";
 
 export const webDesignConfig: BrandConfig = {
-  slug: "web-design",
+  slug: "web-developer",
   theme: "theme-webdesign",
   name: "LRG Web Developer",
   shortName: "Web Developer",
