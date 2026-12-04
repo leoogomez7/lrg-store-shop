@@ -1,9 +1,22 @@
 import { cn } from "@/lib/utils";
 import { cropImageDataUrl } from "@/lib/image-processing";
-import { useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 const patterns = ["grid", "rings", "waves"] as const;
 const croppedImageCache = new Map<string, string | null>();
+const ProductImageLoadContext = createContext<{
+  markReady: (id: string) => void;
+  loadEagerly: boolean;
+} | null>(null);
 
 function hash(value: string) {
   let total = 0;
@@ -123,9 +136,135 @@ function ProductImageLoader() {
   );
 }
 
-function ProductPhoto({ src, label, priority }: { src: string; label: string; priority: boolean }) {
+function ProductCatalogLoadingScreen({ loaded, total }: { loaded: number; total: number }) {
+  const progress = total ? Math.round((loaded / total) * 100) : 100;
+
+  return (
+    <div className="catalog-image-loading-screen" role="status" aria-live="polite">
+      <div className="catalog-image-loading-panel">
+        <div className="catalog-image-loading-orbit" aria-hidden="true">
+          <div className="catalog-image-loading-cube">
+            <span className="catalog-image-loading-face catalog-image-loading-face--front" />
+            <span className="catalog-image-loading-face catalog-image-loading-face--right" />
+            <span className="catalog-image-loading-face catalog-image-loading-face--top" />
+          </div>
+        </div>
+        <p className="mt-5 text-xs font-medium tracking-[0.22em] text-muted-foreground uppercase">
+          LRG Store Shop
+        </p>
+        <h2 className="mt-2 font-display text-xl font-semibold">Preparando tu tienda</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Cargando las imágenes del catálogo...</p>
+        <div
+          className="catalog-image-loading-progress mt-6"
+          role="progressbar"
+          aria-label="Imágenes del catálogo cargadas"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={loaded}
+        >
+          <span style={{ width: `${progress}%` }} />
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {loaded} de {total} imágenes listas
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function ProductImageLoadBoundary({
+  imageIds,
+  children,
+}: {
+  imageIds: string[];
+  children: ReactNode;
+}) {
+  const [trackedImageIds] = useState(() => Array.from(new Set(imageIds)));
+  const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
+  const [showLoadingScreen, setShowLoadingScreen] = useState(() => trackedImageIds.length > 0);
+  const startedAt = useRef(Date.now());
+  const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
+  const markReady = useCallback(
+    (id: string) => {
+      if (!trackedImageIds.includes(id)) return;
+      setLoadedImageIds((current) => {
+        if (current.has(id)) return current;
+        const next = new Set(current);
+        next.add(id);
+        return next;
+      });
+    },
+    [trackedImageIds],
+  );
+
+  const contextValue = useMemo(
+    () => ({ markReady, loadEagerly: showLoadingScreen }),
+    [markReady, showLoadingScreen],
+  );
+
+  useEffect(() => {
+    if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
+    const minimumDisplayTime = 700;
+    const remaining = Math.max(0, minimumDisplayTime - (Date.now() - startedAt.current));
+    const timeout = window.setTimeout(() => setShowLoadingScreen(false), remaining);
+    return () => window.clearTimeout(timeout);
+  }, [loadedCount, showLoadingScreen, trackedImageIds.length]);
+
+  useEffect(() => {
+    if (!showLoadingScreen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [showLoadingScreen]);
+
+  return (
+    <ProductImageLoadContext.Provider value={contextValue}>
+      {children}
+      {showLoadingScreen && (
+        <ProductCatalogLoadingScreen loaded={loadedCount} total={trackedImageIds.length} />
+      )}
+    </ProductImageLoadContext.Provider>
+  );
+}
+
+function ProductPhoto({
+  src,
+  label,
+  priority,
+  loadKey,
+}: {
+  src: string;
+  label: string;
+  priority: boolean;
+  loadKey: string;
+}) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const loadContext = useContext(ProductImageLoadContext);
+  const markReady = loadContext?.markReady;
+
+  const handleImageReady = useCallback(() => {
+    setLoaded(true);
+    markReady?.(loadKey);
+  }, [loadKey, markReady]);
+
+  const handleImageError = useCallback(() => {
+    setFailed(true);
+    markReady?.(loadKey);
+  }, [loadKey, markReady]);
+
+  useEffect(() => {
+    const imageElement = imageRef.current;
+    if (!imageElement?.complete) return;
+    if (imageElement.naturalWidth > 0) {
+      handleImageReady();
+    } else {
+      handleImageError();
+    }
+  }, [handleImageError, handleImageReady, src]);
 
   if (failed) {
     return (
@@ -139,13 +278,14 @@ function ProductPhoto({ src, label, priority }: { src: string; label: string; pr
     <>
       {!loaded && <ProductImageLoader />}
       <img
+        ref={imageRef}
         src={src}
         alt={label}
-        loading={priority ? "eager" : "lazy"}
+        loading={loadContext?.loadEagerly || priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"
-        onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
+        onLoad={handleImageReady}
+        onError={handleImageError}
         className={`absolute inset-0 size-full object-contain transition-[opacity,transform] duration-500 ease-out ${
           loaded ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"
         }`}
@@ -180,7 +320,7 @@ export function ProductVisual({
       aria-hidden="true"
     >
       {image ? (
-        <ProductPhoto key={image} src={image} label={label} priority={priority} />
+        <ProductPhoto key={image} src={image} label={label} priority={priority} loadKey={seed} />
       ) : (
         <>
           <div

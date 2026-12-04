@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { BrandFooter } from "@/components/layout/brand-footer";
 import { BrandHeader } from "@/components/layout/brand-header";
 import { ProductCard } from "@/components/product/product-card";
+import { ProductImageLoadBoundary } from "@/components/common/product-visual";
 import {
   ActiveFilterChips,
   ProductFilters,
@@ -277,6 +278,9 @@ export function CatalogPage({ search, settings }: CatalogPageProps) {
     const image = cardImages[parentId];
     return image ? { ...product, image, images: [image] } : product;
   });
+  const catalogImageIds = paginatedResultsWithImages
+    .filter((product) => Boolean(product.images?.[0]))
+    .map((product) => product.id);
 
   useEffect(() => {
     setFilters((current) => ({ ...current, minPrice: 0, maxPrice: priceLimit }));
@@ -447,11 +451,16 @@ export function CatalogPage({ search, settings }: CatalogPageProps) {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                  {paginatedResultsWithImages.map((product, index) => (
-                    <ProductCard key={product.id} product={product} index={index} />
-                  ))}
-                </div>
+                <ProductImageLoadBoundary
+                  key={JSON.stringify(catalogImageIds)}
+                  imageIds={catalogImageIds}
+                >
+                  <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                    {paginatedResultsWithImages.map((product, index) => (
+                      <ProductCard key={product.id} product={product} index={index} />
+                    ))}
+                  </div>
+                </ProductImageLoadBoundary>
               )}
             </section>
 
