@@ -38,7 +38,7 @@ export const Route = createFileRoute("/$brand/")({
         },
         {
           rel: "icon",
-          href: brand?.favicon ?? "/favicon.ico",
+          href: brand?.favicon ?? "/favicon.png",
           type: "image/png",
         },
       ],

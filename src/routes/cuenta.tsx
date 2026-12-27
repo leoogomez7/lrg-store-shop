@@ -161,7 +161,7 @@ export const Route = createFileRoute("/cuenta")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
-    links: [{ rel: "icon", href: "/LRG Store Shop PNG.png", type: "image/png" }],
+    links: [{ rel: "icon", href: "/favicon.png", type: "image/png" }],
   }),
   component: AccountPage,
 });

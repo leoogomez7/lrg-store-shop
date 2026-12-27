@@ -83,6 +83,6 @@ export type BrandConfig = {
   shipping?: BrandShippingConfig;
   discounts?: BrandDiscount[];
   productSkus?: BrandSku[];
-  /** optional path to favicon/logo shown in browser tab (public/) */
+  /** optional URL for the brand favicon/logo */
   favicon?: string;
 };

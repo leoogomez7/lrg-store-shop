@@ -19,8 +19,10 @@ import {
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 
 import appCss from "../styles.css?url";
+import logo from "../assets/logo.png";
 import { reportClientError } from "../lib/error-reporting";
 import { hasTursoAdminConfig, hasTursoConfig } from "../lib/db";
+import { canonicalUrl } from "../lib/seo";
 import { CartProvider } from "../store/cart";
 import { Toaster } from "../components/ui/sonner";
 import { Badge } from "../components/ui/badge";
@@ -184,6 +186,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Un negocio, tres sectores: gaming, perfumería árabe y software. Conectá con tus pasiones y descubrí una nueva forma de potenciar tu día a día.",
       },
       { name: "author", content: "LRG Store Shop" },
+      { property: "og:site_name", content: "LRG Store Shop" },
       { property: "og:title", content: "LRG Store Shop" },
       {
         property: "og:description",
@@ -198,13 +201,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Un negocio, tres sectores: gaming, perfumería árabe y software. Conectá con tus pasiones y descubrí una nueva forma de potenciar tu día a día.",
       },
-      { property: "og:image", content: "/LRG Store Shop PNG.png" },
-      { name: "twitter:image", content: "/LRG Store Shop PNG.png" },
+      { property: "og:image", content: canonicalUrl(logo) },
+      { property: "og:image:alt", content: "Logo de LRG Store Shop" },
+      { name: "twitter:image", content: canonicalUrl(logo) },
+      { name: "twitter:image:alt", content: "Logo de LRG Store Shop" },
     ],
     links: [
       {
         rel: "icon",
-        href: "/LRG Store Shop PNG.png",
+        href: "/favicon.png",
         type: "image/png",
       },
       {

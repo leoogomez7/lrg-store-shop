@@ -1,4 +1,5 @@
 import type { BrandConfig } from "./types";
+import logo from "@/assets/logo-web-developer.png";
 
 export const webDesignConfig: BrandConfig = {
   slug: "web-developer",
@@ -16,5 +17,5 @@ export const webDesignConfig: BrandConfig = {
   social: [],
   contact: { email: "", phone: "", location: "" },
   payments: [],
-  favicon: "/LRG Web Developer PNG.png",
+  favicon: logo,
 };

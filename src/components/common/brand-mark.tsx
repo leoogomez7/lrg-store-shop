@@ -1,15 +1,18 @@
 import { cn } from "@/lib/utils";
+import arcadeLogo from "@/assets/logo-arcade.png";
+import scentsLogo from "@/assets/logo-scents.png";
+import storeShopLogo from "@/assets/logo.png";
+import webDeveloperLogo from "@/assets/logo-web-developer.png";
 
 function getBrandImage(brandSlug?: string) {
   if (brandSlug) {
     if (brandSlug === "store" || brandSlug === "store-shop" || brandSlug === "lrg-store-shop")
-      return "/LRG Store Shop PNG.png";
-    if (brandSlug === "arcade") return "/LRG Arcade PNG.png";
-    if (brandSlug === "web-developer" || brandSlug === "web-design")
-      return "/LRG Web Developer PNG.png";
-    if (brandSlug === "scents") return "/LRG Scents PNG.png";
+      return storeShopLogo;
+    if (brandSlug === "arcade") return arcadeLogo;
+    if (brandSlug === "web-developer" || brandSlug === "web-design") return webDeveloperLogo;
+    if (brandSlug === "scents") return scentsLogo;
   }
-  return "/LRG Store Shop PNG.png";
+  return storeShopLogo;
 }
 
 export function BrandMark({

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/$brand")({
     const brand = getBrand(params.brand);
     const title = brand ? `${brand.name} | LRG Store Shop` : "LRG Store Shop";
     const description = brand?.description ?? "Ecosistema de marcas LRG Store Shop.";
-    const iconHref = brand?.favicon ?? "/LRG Store Shop PNG.png";
+    const iconHref = brand?.favicon ?? "/favicon.png";
     return {
       meta: [
         { title },

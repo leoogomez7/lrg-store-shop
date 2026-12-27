@@ -1,4 +1,5 @@
 import type { BrandConfig } from "./types";
+import logo from "@/assets/logo-arcade.png";
 
 export const arcadeConfig: BrandConfig = {
   slug: "arcade",
@@ -16,5 +17,5 @@ export const arcadeConfig: BrandConfig = {
   social: [],
   contact: { email: "", phone: "", location: "" },
   payments: [],
-  favicon: "/LRG Arcade PNG.png",
+  favicon: logo,
 };

@@ -1,4 +1,5 @@
 import type { BrandConfig } from "./types";
+import logo from "@/assets/logo-scents.png";
 
 export const scentsConfig: BrandConfig = {
   slug: "scents",
@@ -16,5 +17,5 @@ export const scentsConfig: BrandConfig = {
   social: [],
   contact: { email: "", phone: "", location: "" },
   payments: [],
-  favicon: "/LRG Scents PNG.png",
+  favicon: logo,
 };

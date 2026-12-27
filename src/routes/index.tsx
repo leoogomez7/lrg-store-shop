@@ -40,7 +40,7 @@ export const Route = createFileRoute("/")({
     ],
     links: [
       { rel: "canonical", href: canonicalUrl("/") },
-      { rel: "icon", href: "/LRG Store Shop PNG.png", type: "image/png" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
   component: HomePage,

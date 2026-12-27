@@ -75,7 +75,7 @@ export const Route = createFileRoute("/$brand/productos")({
         { rel: "canonical", href: canonicalUrl(`/${brand?.slug ?? params.brand}/productos`) },
         {
           rel: "icon",
-          href: brand?.favicon ?? "/LRG Store Shop PNG.png",
+          href: brand?.favicon ?? "/favicon.png",
           type: "image/png",
         },
       ],

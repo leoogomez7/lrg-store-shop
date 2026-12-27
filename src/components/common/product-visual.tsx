@@ -1,3 +1,4 @@
+import storeShopLogo from "@/assets/logo.png";
 import { cn } from "@/lib/utils";
 import { cropImageDataUrl } from "@/lib/image-processing";
 import {
@@ -147,7 +148,7 @@ function ProductCatalogLoadingScreen({ loaded, total }: { loaded: number; total:
       </div>
       <div className="catalog-image-loading-content">
         <div className="catalog-image-loading-logo">
-          <img src="/LRG Store Shop PNG.png" alt="" decoding="async" />
+          <img src={storeShopLogo} alt="" decoding="async" />
           <span className="catalog-image-loading-satellite" />
         </div>
         <p className="mt-7 text-xs font-medium tracking-[0.22em] text-muted-foreground uppercase">

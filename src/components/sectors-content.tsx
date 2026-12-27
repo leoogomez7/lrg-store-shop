@@ -1,3 +1,7 @@
+import storeShopLogo from "@/assets/logo.png";
+import arcadeLogo from "@/assets/logo-arcade.png";
+import scentsLogo from "@/assets/logo-scents.png";
+import webDeveloperLogo from "@/assets/logo-web-developer.png";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CircleArrowLeft } from "lucide-react";
 import { BrandMark } from "@/components/common/brand-mark";
@@ -8,13 +12,13 @@ import { brandList } from "@/config/brands";
 function getBrandLogo(slug: string) {
   switch (slug) {
     case "arcade":
-      return "/LRG Arcade PNG.png";
+      return arcadeLogo;
     case "scents":
-      return "/LRG Scents PNG.png";
+      return scentsLogo;
     case "web-developer":
-      return "/LRG Web Developer PNG.png";
+      return webDeveloperLogo;
     default:
-      return "/LRG Store Shop PNG.png";
+      return storeShopLogo;
   }
 }
 

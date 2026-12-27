@@ -146,7 +146,7 @@ export const Route = createFileRoute("/$brand/producto/$slug")({
         },
         {
           rel: "icon",
-          href: loaderData.favicon ?? "/LRG Store Shop PNG.png",
+          href: loaderData.favicon ?? "/favicon.png",
           type: "image/png",
         },
       ],
