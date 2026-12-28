@@ -71,7 +71,12 @@ function CartPage() {
     canProceedToCheckout,
   } = useCart();
   const imageProductIds = Array.from(
-    new Set(items.map((item) => item.id.split("::")[0]).filter(Boolean)),
+    new Set(
+      items.flatMap((item) => {
+        const productId = item.id.split("::")[0];
+        return productId ? [productId] : [];
+      }),
+    ),
   );
   const imageQueries = useQueries({
     queries: Array.from({ length: Math.ceil(imageProductIds.length / 40) }, (_, index) =>

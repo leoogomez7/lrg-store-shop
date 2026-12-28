@@ -123,7 +123,7 @@ export const Route = createFileRoute("/$brand/$productSlug")({
         meta: [{ title: "Producto no disponible" }, { name: "robots", content: "noindex" }],
       };
     }
-    if (matches.some((match) => match.routeId === "/$brand/$productSlug/$variantSlug")) {
+    if (matches.some((match) => String(match.routeId) === "/$brand/$productSlug/$variantSlug")) {
       return {
         links: [
           {
@@ -254,7 +254,7 @@ function ProductDetail() {
       );
     setSelectedVariantId(requestedVariant?.id ?? product?.variants?.[0]?.id);
     setQuantity(1);
-  }, [params.productSlug, product?.id, search.variant, variantSlug]);
+  }, [params.productSlug, product?.id, product?.variants, search.variant, variantSlug]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setFullImagesReadyForSlug(detailLookupSlug));
