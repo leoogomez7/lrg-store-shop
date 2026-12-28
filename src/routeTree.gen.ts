@@ -22,6 +22,7 @@ import { Route as ResenasRouteImport } from './routes/resenas'
 import { Route as SectoresRouteImport } from './routes/sectores'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as BrandIndexRouteImport } from './routes/$brand.index'
+import { Route as BrandProductSlugRouteImport } from './routes/$brand.$productSlug'
 import { Route as BrandProductosRouteImport } from './routes/$brand.productos'
 import { Route as AdminClientesRouteImport } from './routes/admin.clientes'
 import { Route as AdminConfiguracionRouteImport } from './routes/admin.configuracion'
@@ -38,6 +39,7 @@ import { Route as CuentaFavoritosRouteImport } from './routes/cuenta.favoritos'
 import { Route as CuentaPanelRouteImport } from './routes/cuenta.panel'
 import { Route as CuentaPedidosRouteImport } from './routes/cuenta.pedidos'
 import { Route as CuentaPerfilRouteImport } from './routes/cuenta.perfil'
+import { Route as BrandProductSlugVariantSlugRouteImport } from './routes/$brand.$productSlug.$variantSlug'
 import { Route as BrandProductoSlugRouteImport } from './routes/$brand.producto.$slug'
 import { Route as ApiCronBackupRouteImport } from './routes/api.cron.backup'
 import { Route as ApiMercadopagoWebhookRouteImport } from './routes/api.mercadopago.webhook'
@@ -105,6 +107,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const BrandIndexRoute = BrandIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => BrandRoute,
+} as any)
+const BrandProductSlugRoute = BrandProductSlugRouteImport.update({
+  id: '/$productSlug',
+  path: '/$productSlug',
   getParentRoute: () => BrandRoute,
 } as any)
 const BrandProductosRoute = BrandProductosRouteImport.update({
@@ -187,6 +194,12 @@ const CuentaPerfilRoute = CuentaPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => CuentaRoute,
 } as any)
+const BrandProductSlugVariantSlugRoute =
+  BrandProductSlugVariantSlugRouteImport.update({
+    id: '/$variantSlug',
+    path: '/$variantSlug',
+    getParentRoute: () => BrandProductSlugRoute,
+  } as any)
 const BrandProductoSlugRoute = BrandProductoSlugRouteImport.update({
   id: '/producto/$slug',
   path: '/producto/$slug',
@@ -216,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$brand/$productSlug': typeof BrandProductSlugRouteWithChildren
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
@@ -233,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/cuenta/pedidos': typeof CuentaPedidosRoute
   '/cuenta/perfil': typeof CuentaPerfilRoute
   '/$brand/': typeof BrandIndexRoute
+  '/$brand/$productSlug/$variantSlug': typeof BrandProductSlugVariantSlugRoute
   '/$brand/producto/$slug': typeof BrandProductoSlugRoute
   '/api/cron/backup': typeof ApiCronBackupRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
@@ -249,6 +264,7 @@ export interface FileRoutesByTo {
   '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$brand/$productSlug': typeof BrandProductSlugRouteWithChildren
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
@@ -266,6 +282,7 @@ export interface FileRoutesByTo {
   '/cuenta/pedidos': typeof CuentaPedidosRoute
   '/cuenta/perfil': typeof CuentaPerfilRoute
   '/$brand': typeof BrandIndexRoute
+  '/$brand/$productSlug/$variantSlug': typeof BrandProductSlugVariantSlugRoute
   '/$brand/producto/$slug': typeof BrandProductoSlugRoute
   '/api/cron/backup': typeof ApiCronBackupRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
@@ -284,6 +301,7 @@ export interface FileRoutesById {
   '/resenas': typeof ResenasRoute
   '/sectores': typeof SectoresRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$brand/$productSlug': typeof BrandProductSlugRouteWithChildren
   '/$brand/productos': typeof BrandProductosRoute
   '/admin/clientes': typeof AdminClientesRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
@@ -301,6 +319,7 @@ export interface FileRoutesById {
   '/cuenta/pedidos': typeof CuentaPedidosRoute
   '/cuenta/perfil': typeof CuentaPerfilRoute
   '/$brand/': typeof BrandIndexRoute
+  '/$brand/$productSlug/$variantSlug': typeof BrandProductSlugVariantSlugRoute
   '/$brand/producto/$slug': typeof BrandProductoSlugRoute
   '/api/cron/backup': typeof ApiCronBackupRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
@@ -320,6 +339,7 @@ export interface FileRouteTypes {
     | '/resenas'
     | '/sectores'
     | '/sitemap.xml'
+    | '/$brand/$productSlug'
     | '/$brand/productos'
     | '/admin/clientes'
     | '/admin/configuracion'
@@ -337,6 +357,7 @@ export interface FileRouteTypes {
     | '/cuenta/pedidos'
     | '/cuenta/perfil'
     | '/$brand/'
+    | '/$brand/$productSlug/$variantSlug'
     | '/$brand/producto/$slug'
     | '/api/cron/backup'
     | '/api/mercadopago/webhook'
@@ -353,6 +374,7 @@ export interface FileRouteTypes {
     | '/resenas'
     | '/sectores'
     | '/sitemap.xml'
+    | '/$brand/$productSlug'
     | '/$brand/productos'
     | '/admin/clientes'
     | '/admin/configuracion'
@@ -370,6 +392,7 @@ export interface FileRouteTypes {
     | '/cuenta/pedidos'
     | '/cuenta/perfil'
     | '/$brand'
+    | '/$brand/$productSlug/$variantSlug'
     | '/$brand/producto/$slug'
     | '/api/cron/backup'
     | '/api/mercadopago/webhook'
@@ -387,6 +410,7 @@ export interface FileRouteTypes {
     | '/resenas'
     | '/sectores'
     | '/sitemap.xml'
+    | '/$brand/$productSlug'
     | '/$brand/productos'
     | '/admin/clientes'
     | '/admin/configuracion'
@@ -404,6 +428,7 @@ export interface FileRouteTypes {
     | '/cuenta/pedidos'
     | '/cuenta/perfil'
     | '/$brand/'
+    | '/$brand/$productSlug/$variantSlug'
     | '/$brand/producto/$slug'
     | '/api/cron/backup'
     | '/api/mercadopago/webhook'
@@ -519,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrandIndexRouteImport
       parentRoute: typeof BrandRoute
     }
+    '/$brand/$productSlug': {
+      id: '/$brand/$productSlug'
+      path: '/$productSlug'
+      fullPath: '/$brand/$productSlug'
+      preLoaderRoute: typeof BrandProductSlugRouteImport
+      parentRoute: typeof BrandRoute
+    }
     '/$brand/productos': {
       id: '/$brand/productos'
       path: '/productos'
@@ -631,6 +663,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CuentaPerfilRouteImport
       parentRoute: typeof CuentaRoute
     }
+    '/$brand/$productSlug/$variantSlug': {
+      id: '/$brand/$productSlug/$variantSlug'
+      path: '/$variantSlug'
+      fullPath: '/$brand/$productSlug/$variantSlug'
+      preLoaderRoute: typeof BrandProductSlugVariantSlugRouteImport
+      parentRoute: typeof BrandProductSlugRoute
+    }
     '/$brand/producto/$slug': {
       id: '/$brand/producto/$slug'
       path: '/producto/$slug'
@@ -655,13 +694,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface BrandProductSlugRouteChildren {
+  BrandProductSlugVariantSlugRoute: typeof BrandProductSlugVariantSlugRoute
+}
+
+const BrandProductSlugRouteChildren: BrandProductSlugRouteChildren = {
+  BrandProductSlugVariantSlugRoute: BrandProductSlugVariantSlugRoute,
+}
+
+const BrandProductSlugRouteWithChildren =
+  BrandProductSlugRoute._addFileChildren(BrandProductSlugRouteChildren)
+
 interface BrandRouteChildren {
+  BrandProductSlugRoute: typeof BrandProductSlugRouteWithChildren
   BrandProductosRoute: typeof BrandProductosRoute
   BrandIndexRoute: typeof BrandIndexRoute
   BrandProductoSlugRoute: typeof BrandProductoSlugRoute
 }
 
 const BrandRouteChildren: BrandRouteChildren = {
+  BrandProductSlugRoute: BrandProductSlugRouteWithChildren,
   BrandProductosRoute: BrandProductosRoute,
   BrandIndexRoute: BrandIndexRoute,
   BrandProductoSlugRoute: BrandProductoSlugRoute,

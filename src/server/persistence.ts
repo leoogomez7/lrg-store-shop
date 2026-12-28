@@ -7,6 +7,7 @@ import {
   getProductIdentityFromPublicSlug,
   getProductRecordIdentityFromPublicSlug,
   getProductVariantIdentityFromPublicSlug,
+  normalizeProductSlugSegment,
 } from "@/lib/product-slug";
 import {
   assessStockReservation,
@@ -451,7 +452,8 @@ export const reserveCartStock = createServerFn({ method: "POST" })
             args: [inventoryKey, data.ownerId],
           });
           const ownRecord = records.find(
-            (record) => record.ownerId === data.ownerId && record.expiresAt === assessment.expiresAt,
+            (record) =>
+              record.ownerId === data.ownerId && record.expiresAt === assessment.expiresAt,
           );
           if (ownRecord && ownRecord.quantity !== item.quantity) {
             await transaction.execute({
@@ -680,10 +682,7 @@ export const startReservedPaymentHold = createServerFn({ method: "POST" })
           return { ok: false as const, reason: "reservation_lost" as const };
         }
         const reservationExpiresAt = reservationResult.rows[0]?.["expiresAt"];
-        if (
-          typeof reservationExpiresAt === "string" &&
-          reservationExpiresAt < paymentExpiresAt
-        ) {
+        if (typeof reservationExpiresAt === "string" && reservationExpiresAt < paymentExpiresAt) {
           paymentExpiresAt = reservationExpiresAt;
         }
       }
@@ -753,7 +752,9 @@ export const completeReservedStockOrder = createServerFn({ method: "POST" })
           updatedProducts.set(productId, product);
         }
 
-        const variant = variantId ? product.variants?.find((entry) => entry.id === variantId) : undefined;
+        const variant = variantId
+          ? product.variants?.find((entry) => entry.id === variantId)
+          : undefined;
         if (variantId && !variant) {
           await transaction.rollback();
           return { ok: false as const, reason: "out_of_stock" as const };
@@ -1600,9 +1601,7 @@ export const getCatalogProductCardImages = createServerFn({ method: "POST" })
     return result.rows.flatMap((row) => {
       const id = row["id"];
       const image = row["image"];
-      return typeof id === "string" && typeof image === "string" && image
-        ? [{ id, image }]
-        : [];
+      return typeof id === "string" && typeof image === "string" && image ? [{ id, image }] : [];
     });
   });
 
@@ -1667,8 +1666,7 @@ export const getAdminProductThumbnailMigrationPage = createServerFn({ method: "P
         typeof row["imageThumbnail"] === "string" ? row["imageThumbnail"] : null;
       const missingThumbnail = images.some(
         (image, index) =>
-          image.startsWith("data:image/") &&
-          !(index === 0 ? imageThumbnail : thumbnails[index]),
+          image.startsWith("data:image/") && !(index === 0 ? imageThumbnail : thumbnails[index]),
       );
       return missingThumbnail ? [{ id, images, imageThumbnail, imagesThumbnails: thumbnails }] : [];
     });
@@ -1697,8 +1695,7 @@ export const saveAdminProductThumbnails = createServerFn({ method: "POST" })
           product.imagesThumbnails.length > 20 ||
           [...product.imagesThumbnails, product.imageThumbnail ?? null].some(
             (thumbnail) =>
-              thumbnail !== null &&
-              (typeof thumbnail !== "string" || thumbnail.length > 500_000),
+              thumbnail !== null && (typeof thumbnail !== "string" || thumbnail.length > 500_000),
           )
         ) {
           throw new Error("Hay miniaturas que superan el tamaño permitido.");
@@ -1766,10 +1763,7 @@ export const getAdminProductRevision = createServerFn({ method: "POST" })
       "SELECT COUNT(*) AS productCount, COALESCE(MAX(updatedAt), '') AS latestUpdatedAt FROM products",
     );
     const row = result.rows[0];
-    return [
-      String(row?.["productCount"] ?? 0),
-      String(row?.["latestUpdatedAt"] ?? ""),
-    ].join(":");
+    return [String(row?.["productCount"] ?? 0), String(row?.["latestUpdatedAt"] ?? "")].join(":");
   });
 
 function restoreOmittedProductImages(
@@ -1876,6 +1870,37 @@ export const saveAdminProduct = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const database = await ensureAdminTables();
     if (!database) return false;
+    const productSlug = normalizeProductSlugSegment(data.product.name);
+    if (!productSlug) throw new Error("El producto debe tener un nombre válido.");
+
+    const variantSlugs = (data.product.variants ?? []).map((variant) =>
+      normalizeProductSlugSegment(variant.name),
+    );
+    if (variantSlugs.some((slug) => !slug) || new Set(variantSlugs).size !== variantSlugs.length) {
+      throw new Error("Cada variante debe tener un nombre único dentro del producto.");
+    }
+
+    const brandValues =
+      data.product.brand === "web-developer"
+        ? ["web-developer", "web-design"]
+        : [data.product.brand];
+    const existingNames = await database.execute({
+      sql: `SELECT id, json_extract(productData, '$.name') AS name FROM products
+            WHERE json_extract(productData, '$.brand') IN (${brandValues.map(() => "?").join(", ")})`,
+      args: brandValues,
+    });
+    const duplicate = existingNames.rows.some(
+      (row) =>
+        row["id"] !== data.product.id &&
+        typeof row["name"] === "string" &&
+        normalizeProductSlugSegment(row["name"]) === productSlug,
+    );
+    if (duplicate) {
+      throw new Error(
+        "Ya existe un producto con ese nombre en esta tienda. Agregá una variante al producto existente.",
+      );
+    }
+
     const currentResult = await database.execute({
       sql: `SELECT
         json_extract(productData, '$.image') AS image,
@@ -1886,9 +1911,7 @@ export const saveAdminProduct = createServerFn({ method: "POST" })
       args: [data.product.id],
     });
     const current = currentResult.rows[0];
-    const product = current
-      ? restoreOmittedProductImages(data.product, current)
-      : data.product;
+    const product = current ? restoreOmittedProductImages(data.product, current) : data.product;
     await database.execute({
       sql: `INSERT INTO products (id, productData, updatedAt) VALUES (?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET productData = excluded.productData, updatedAt = excluded.updatedAt`,
@@ -1912,7 +1935,7 @@ export const saveAdminProductBatch = createServerFn({ method: "POST" })
     const placeholders = productIds.map(() => "?").join(", ");
     const currentImagesResult = productIds.length
       ? await database.execute({
-            sql: `SELECT id,
+          sql: `SELECT id,
               json_extract(productData, '$.image') AS image,
               json_extract(productData, '$.images') AS images,
               json_extract(productData, '$.imageThumbnail') AS imageThumbnail,
@@ -1924,25 +1947,28 @@ export const saveAdminProductBatch = createServerFn({ method: "POST" })
     const imagesByProductId = new Map(
       currentImagesResult.rows.flatMap((row) =>
         typeof row["id"] === "string"
-          ? [[row["id"] as string, {
-              image: row["image"],
-              images: row["images"],
-              imageThumbnail: row["imageThumbnail"],
-              imagesThumbnails: row["imagesThumbnails"],
-            }] as const]
+          ? [
+              [
+                row["id"] as string,
+                {
+                  image: row["image"],
+                  images: row["images"],
+                  imageThumbnail: row["imageThumbnail"],
+                  imagesThumbnails: row["imagesThumbnails"],
+                },
+              ] as const,
+            ]
           : [],
       ),
     );
     await database.batch(
       data.products.map((candidate) => {
         const current = imagesByProductId.get(candidate.id);
-        const product = current
-          ? restoreOmittedProductImages(candidate, current)
-          : candidate;
+        const product = current ? restoreOmittedProductImages(candidate, current) : candidate;
         return {
-        sql: `INSERT INTO products (id, productData, updatedAt) VALUES (?, ?, ?)
+          sql: `INSERT INTO products (id, productData, updatedAt) VALUES (?, ?, ?)
               ON CONFLICT(id) DO UPDATE SET productData = excluded.productData, updatedAt = excluded.updatedAt`,
-        args: [product.id, JSON.stringify(product), now],
+          args: [product.id, JSON.stringify(product), now],
         };
       }),
       "write",
@@ -1995,13 +2021,16 @@ export const importPerfumeNotesWithAI = createServerFn({ method: "POST" })
       throw new Error("Ingresá un nombre de producto válido para buscar.");
     }
 
-      const geminiApiKey = typeof process !== "undefined" ? process.env["GEMINI_API_KEY"]?.trim() : "";
-    const ollamaBaseUrl = typeof process !== "undefined"
-      ? (process.env["OLLAMA_BASE_URL"]?.trim() || "http://localhost:11434")
-      : "http://localhost:11434";
-    const ollamaModel = typeof process !== "undefined"
-      ? (process.env["OLLAMA_MODEL"]?.trim() || "llama3.1")
-      : "llama3.1";
+    const geminiApiKey =
+      typeof process !== "undefined" ? process.env["GEMINI_API_KEY"]?.trim() : "";
+    const ollamaBaseUrl =
+      typeof process !== "undefined"
+        ? process.env["OLLAMA_BASE_URL"]?.trim() || "http://localhost:11434"
+        : "http://localhost:11434";
+    const ollamaModel =
+      typeof process !== "undefined"
+        ? process.env["OLLAMA_MODEL"]?.trim() || "llama3.1"
+        : "llama3.1";
 
     if (!geminiApiKey) {
       try {
@@ -2014,13 +2043,21 @@ export const importPerfumeNotesWithAI = createServerFn({ method: "POST" })
         if (ollamaTagsResponse.ok) {
           const tagsPayload: unknown = await ollamaTagsResponse.json();
           const installedModels =
-            typeof tagsPayload === "object" && tagsPayload !== null && "models" in tagsPayload && Array.isArray((tagsPayload as { models?: unknown[] }).models)
+            typeof tagsPayload === "object" &&
+            tagsPayload !== null &&
+            "models" in tagsPayload &&
+            Array.isArray((tagsPayload as { models?: unknown[] }).models)
               ? (tagsPayload as { models: Array<{ name?: string }> }).models
                   .map((model) => model.name)
                   .filter((name): name is string => typeof name === "string")
               : [];
 
-          if (installedModels.length > 0 && !installedModels.some((name) => name === ollamaModel || name.startsWith(`${ollamaModel}:`))) {
+          if (
+            installedModels.length > 0 &&
+            !installedModels.some(
+              (name) => name === ollamaModel || name.startsWith(`${ollamaModel}:`),
+            )
+          ) {
             throw new Error(
               `El modelo local "${ollamaModel}" no está instalado. Ejecutá "ollama pull ${ollamaModel}" en tu PC y volvé a intentar.`,
             );
@@ -2058,7 +2095,10 @@ export const importPerfumeNotesWithAI = createServerFn({ method: "POST" })
             // Ignore malformed JSON from Ollama errors.
           }
 
-          if (message.toLowerCase().includes("not found") || message.toLowerCase().includes("model")) {
+          if (
+            message.toLowerCase().includes("not found") ||
+            message.toLowerCase().includes("model")
+          ) {
             throw new Error(
               `El modelo local "${ollamaModel}" no está instalado. Ejecutá "ollama pull ${ollamaModel}" y probá de nuevo.`,
             );
@@ -2071,7 +2111,9 @@ export const importPerfumeNotesWithAI = createServerFn({ method: "POST" })
 
         const ollamaPayload: unknown = await ollamaResponse.json();
         const text =
-          typeof ollamaPayload === "object" && ollamaPayload !== null && "response" in ollamaPayload &&
+          typeof ollamaPayload === "object" &&
+          ollamaPayload !== null &&
+          "response" in ollamaPayload &&
           typeof (ollamaPayload as { response?: unknown }).response === "string"
             ? (ollamaPayload as { response: string }).response
             : "";
@@ -2108,43 +2150,49 @@ export const importPerfumeNotesWithAI = createServerFn({ method: "POST" })
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
-      method: "POST",
-      headers: {
-        "x-goog-api-key": geminiApiKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [
+        method: "POST",
+        headers: {
+          "x-goog-api-key": geminiApiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [
+              {
+                text: "Buscá información web verificable sobre perfumes. No uses Fragrantica como fuente. Priorizá páginas oficiales de la marca y sitios especializados confiables. No inventes notas: si no podés confirmar exactamente el perfume, devolvé matched=false. Respondé únicamente JSON válido con las propiedades matched (boolean), title (string), reason (string) y notes (objeto con top, heart y base como listas de strings). Usá español cuando sea posible.",
+              },
+            ],
+          },
+          contents: [
             {
-              text: "Buscá información web verificable sobre perfumes. No uses Fragrantica como fuente. Priorizá páginas oficiales de la marca y sitios especializados confiables. No inventes notas: si no podés confirmar exactamente el perfume, devolvé matched=false. Respondé únicamente JSON válido con las propiedades matched (boolean), title (string), reason (string) y notes (objeto con top, heart y base como listas de strings). Usá español cuando sea posible.",
+              role: "user",
+              parts: [{ text: `Encontrá la pirámide olfativa del perfume: ${productName}` }],
             },
           ],
-        },
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: `Encontrá la pirámide olfativa del perfume: ${productName}` }],
-          },
-        ],
-        tools: [{ google_search: {} }],
-      }),
-      signal: AbortSignal.timeout(45_000),
+          tools: [{ google_search: {} }],
+        }),
+        signal: AbortSignal.timeout(45_000),
       },
     );
 
     const payload: unknown = await response.json();
     if (!response.ok) {
       const errorMessage =
-        typeof payload === "object" && payload !== null && "error" in payload &&
-        typeof payload.error === "object" && payload.error !== null && "message" in payload.error
+        typeof payload === "object" &&
+        payload !== null &&
+        "error" in payload &&
+        typeof payload.error === "object" &&
+        payload.error !== null &&
+        "message" in payload.error
           ? String(payload.error.message)
           : `Gemini respondió con el estado ${response.status}.`;
       if (response.status === 401 || response.status === 403) {
         throw new Error("La clave GEMINI_API_KEY no es válida o no tiene acceso a Gemini API.");
       }
       if (response.status === 429) {
-        throw new Error("Gemini alcanzó el límite gratuito. Esperá a que se renueve la cuota y probá de nuevo.");
+        throw new Error(
+          "Gemini alcanzó el límite gratuito. Esperá a que se renueve la cuota y probá de nuevo.",
+        );
       }
       throw new Error(errorMessage);
     }
@@ -2153,28 +2201,30 @@ export const importPerfumeNotesWithAI = createServerFn({ method: "POST" })
   });
 
 export const importPlayStationStoreCategory = createServerFn({ method: "POST" })
-  .validator((data: {
-    url: string;
-    pageSelection:
-      | { mode: "all" }
-      | { mode: "single"; page: number }
-      | { mode: "range"; from: number; to: number };
-  }) => {
-    const { pageSelection } = data;
-    const validPage = (page: number) => Number.isInteger(page) && page >= 1 && page <= 1250;
-    if (pageSelection.mode === "single" && !validPage(pageSelection.page)) {
-      throw new Error("El número de página debe estar entre 1 y 1250.");
-    }
-    if (
-      pageSelection.mode === "range" &&
-      (!validPage(pageSelection.from) ||
-        !validPage(pageSelection.to) ||
-        pageSelection.to < pageSelection.from)
-    ) {
-      throw new Error("El rango de páginas no es válido.");
-    }
-    return data;
-  })
+  .validator(
+    (data: {
+      url: string;
+      pageSelection:
+        | { mode: "all" }
+        | { mode: "single"; page: number }
+        | { mode: "range"; from: number; to: number };
+    }) => {
+      const { pageSelection } = data;
+      const validPage = (page: number) => Number.isInteger(page) && page >= 1 && page <= 1250;
+      if (pageSelection.mode === "single" && !validPage(pageSelection.page)) {
+        throw new Error("El número de página debe estar entre 1 y 1250.");
+      }
+      if (
+        pageSelection.mode === "range" &&
+        (!validPage(pageSelection.from) ||
+          !validPage(pageSelection.to) ||
+          pageSelection.to < pageSelection.from)
+      ) {
+        throw new Error("El rango de páginas no es válido.");
+      }
+      return data;
+    },
+  )
   .handler(async ({ data }) => {
     let sourceUrl: URL;
     try {
@@ -2298,8 +2348,7 @@ export const importPlayStationStoreCategory = createServerFn({ method: "POST" })
       const pageProducts = grid?.products ?? [];
       if (
         !grid ||
-        (pageProducts.length === 0 &&
-          (offset === 0 || data.pageSelection.mode !== "all"))
+        (pageProducts.length === 0 && (offset === 0 || data.pageSelection.mode !== "all"))
       ) {
         throw new Error(
           data.pageSelection.mode !== "all"
@@ -2444,19 +2493,21 @@ export const listAdminOrderSummaries = createServerFn({ method: "POST" })
       const summary = row["orderSummary"];
       if (typeof summary !== "string") return [];
       try {
-        return [JSON.parse(summary) as {
-          id: string;
-          customer: string;
-          email: string;
-          phone: string;
-          date: string;
-          total: number;
-          brand: BrandSlug;
-          status: Order["status"];
-          expenses: number;
-          profit: number;
-          items: Array<{ brand?: BrandSlug }>;
-        }];
+        return [
+          JSON.parse(summary) as {
+            id: string;
+            customer: string;
+            email: string;
+            phone: string;
+            date: string;
+            total: number;
+            brand: BrandSlug;
+            status: Order["status"];
+            expenses: number;
+            profit: number;
+            items: Array<{ brand?: BrandSlug }>;
+          },
+        ];
       } catch {
         return [];
       }
@@ -2667,9 +2718,7 @@ export const saveAdminOrders = createServerFn({ method: "POST" })
     const existingResult = await database.execute("SELECT id FROM orders");
     const incomingIds = new Set(data.orders.map((order) => order.id));
     const staleIds = existingResult.rows.flatMap((row) =>
-      typeof row["id"] === "string" && !incomingIds.has(row["id"])
-        ? [row["id"] as string]
-        : [],
+      typeof row["id"] === "string" && !incomingIds.has(row["id"]) ? [row["id"] as string] : [],
     );
     await database.batch(
       [
@@ -2722,7 +2771,8 @@ export const loadPlayStationProductImageDataUrl = createServerFn({ method: "POST
     const contentLength = Number(response.headers.get("content-length") ?? 0);
     if (contentLength > 5_000_000) throw new Error("La imagen remota supera el tamaño permitido.");
     const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.byteLength > 5_000_000) throw new Error("La imagen remota supera el tamaño permitido.");
+    if (bytes.byteLength > 5_000_000)
+      throw new Error("La imagen remota supera el tamaño permitido.");
     return `data:${contentType};base64,${bytes.toString("base64")}`;
   });
 

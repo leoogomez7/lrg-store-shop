@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { BrandSlug } from "@/config/brands";
 import { buildProductPublicSlug, type Product } from "@/data/products";
 import {
+  normalizeProductSlugSegment,
   getProductRecordIdentityFromPublicSlug,
   getProductVariantIdentityFromPublicSlug,
 } from "@/lib/product-slug";
@@ -120,8 +121,7 @@ export const catalogService = {
   listByBrand: async (brand: BrandSlug, loaded?: Product[]) => {
     const productsData = loaded ?? (await loadAllAdminProducts(brand));
     const matchesBrand = (productBrand: string) =>
-      productBrand === brand ||
-      (brand === "web-developer" && productBrand === "web-design");
+      productBrand === brand || (brand === "web-developer" && productBrand === "web-design");
     const filtered = productsData.filter((product) => matchesBrand(product.brand));
     const flattened = expandCatalogProducts(filtered);
     products.splice(0, products.length, ...productsData);
@@ -143,6 +143,13 @@ export const catalogService = {
                 product.variants?.some((variant) => variant.id === variantIdentity)))),
       ) ?? null
     );
+  },
+  detailByProductSlug: async (brand: BrandSlug, productSlug: string, summaries?: Product[]) => {
+    const products = summaries ?? (await catalogService.listCatalogSummaries(brand));
+    const match = products.find(
+      (product) => !product.hidden && normalizeProductSlugSegment(product.name) === productSlug,
+    );
+    return match ? getCatalogProductBySlug({ data: { brand, slug: match.slug } }) : null;
   },
   related: async (brand: BrandSlug, slug: string, loaded?: Product[]) => {
     if (!loaded) {
@@ -323,6 +330,15 @@ export const catalogQueries = {
       queryKey: ["product", brand, slug],
       staleTime: 5 * 60 * 1000,
       queryFn: () => getCatalogProductBySlug({ data: { brand, slug } }),
+    }),
+  detailByProductSlug: (brand: BrandSlug, productSlug: string) =>
+    queryOptions({
+      queryKey: ["product", brand, productSlug, "by-public-name"],
+      staleTime: 5 * 60 * 1000,
+      queryFn: ({ client }) =>
+        client
+          .ensureQueryData(catalogQueries.catalogSummariesByBrand(brand))
+          .then((summaries) => catalogService.detailByProductSlug(brand, productSlug, summaries)),
     }),
   detailImages: (brand: BrandSlug, slug: string, enabled = true) =>
     queryOptions({

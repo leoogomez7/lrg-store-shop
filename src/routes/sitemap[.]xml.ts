@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { brandList } from "@/config/brands";
-import { canonicalUrl, SITE_URL } from "@/lib/seo";
+import { canonicalUrl } from "@/lib/seo";
+import { buildPublicProductPath } from "@/lib/product-slug";
 import { catalogService } from "@/services/catalog.service";
 
 export const Route = createFileRoute("/sitemap.xml")({
@@ -16,9 +17,12 @@ export const Route = createFileRoute("/sitemap.xml")({
           ...brandList.map((brand) => `/${brand.slug}/productos`),
           ...products
             .filter((product) => Boolean(product.slug) && validBrands.has(product.brand))
-            .map(
-              (product) =>
-                `/${encodeURIComponent(product.brand)}/producto/${encodeURIComponent(product.slug)}`,
+            .map((product) =>
+              buildPublicProductPath({
+                brand: product.brand,
+                name: product.name,
+                variantName: product.variantName,
+              }),
             ),
         ];
         const uniqueUrls = Array.from(new Set(publicPaths.map(canonicalUrl)));
@@ -28,7 +32,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": "public, max-age=0, s-maxage=3600",
+            "Cache-Control": "public, max-age=0, s-maxage=60",
           },
         });
       },

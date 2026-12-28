@@ -8,6 +8,20 @@ export function normalizeProductSlugSegment(value: string | undefined) {
     .slice(0, 50);
 }
 
+export function buildPublicProductPath({
+  brand,
+  name,
+  variantName,
+}: {
+  brand: string;
+  name: string;
+  variantName?: string;
+}) {
+  const productSlug = normalizeProductSlugSegment(name) || "producto";
+  const variantSlug = normalizeProductSlugSegment(variantName);
+  return `/${encodeURIComponent(brand)}/${productSlug}${variantSlug ? `/${variantSlug}` : ""}`;
+}
+
 function encodeIdentityAsDigits(identity: string) {
   let encoded = 1n;
   for (const byte of new TextEncoder().encode(identity)) {

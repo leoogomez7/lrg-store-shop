@@ -38,6 +38,7 @@ import {
   type ProductSupplier,
   type ProductVariant,
 } from "@/data/products";
+import { normalizeProductSlugSegment } from "@/lib/product-slug";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProductVisual } from "@/components/common/product-visual";
 import { FilterChipList, type FilterChipItem } from "@/components/product/product-filters";
@@ -99,10 +100,7 @@ import {
   getAdminProductThumbnailMigrationPage,
   saveAdminProductThumbnails,
 } from "@/server/persistence";
-import {
-  importPerfumeNotesWithAI,
-  importPlayStationStoreCategory,
-} from "@/server/persistence";
+import { importPerfumeNotesWithAI, importPlayStationStoreCategory } from "@/server/persistence";
 import {
   buildImportedProductsWithVariants,
   normalizeImportedVariantName,
@@ -113,9 +111,7 @@ import {
   parseLocalizedImportPrice,
   replaceSubcategorySuffix,
 } from "@/lib/product-import-utils";
-import {
-  removeSelectionFromQueue,
-} from "@/lib/product-selection";
+import { removeSelectionFromQueue } from "@/lib/product-selection";
 
 type DeliveryUnit = "inmediata" | "horas" | "dias";
 type CurrencyCode = "ARS" | "USD";
@@ -192,7 +188,8 @@ type StoreImportProduct = {
 };
 
 const loadXlsx = async () => import("xlsx");
-const getPdfWorkerUrl = () => new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+const getPdfWorkerUrl = () =>
+  new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
 const getPendingImportSignature = (products: Product[]) =>
   JSON.stringify(
@@ -359,8 +356,9 @@ function AdminProducts() {
     label: string;
   } | null>(null);
   const [pendingImportedProducts, setPendingImportedProducts] = useState<Product[]>([]);
-  const [applyingImportFieldsFromProductId, setApplyingImportFieldsFromProductId] =
-    useState<string | null>(null);
+  const [applyingImportFieldsFromProductId, setApplyingImportFieldsFromProductId] = useState<
+    string | null
+  >(null);
   const [lastAppliedImportSignature, setLastAppliedImportSignature] = useState<string | null>(null);
   const pendingImportSignature = getPendingImportSignature(pendingImportedProducts);
   const [importCategoryOpen, setImportCategoryOpen] = useState(false);
@@ -925,9 +923,8 @@ function AdminProducts() {
 
   const effectiveUsdRate =
     usdRate ||
-    (Number(
-      adminSettings.find((setting) => setting.settingKey === "lrg:usdRate")?.settingValue,
-    ) || 0);
+    Number(adminSettings.find((setting) => setting.settingKey === "lrg:usdRate")?.settingValue) ||
+    0;
 
   const getImportedSalePrice = (product: Product, conversionRate = effectiveUsdRate) => {
     const toArs = (amount: number, currency: CurrencyCode) =>
@@ -1216,55 +1213,59 @@ function AdminProducts() {
         importSubcategoryPath,
       );
       const timestamp = Date.now();
-      const drafts = await Promise.all(result.products.map(async (item, index) => {
-        const name = replaceSubcategorySuffix(item.name, "", subcategoryName);
-        const productImage = item.image
-          ? await composeImportedImages([item.image], headerImageForImport).then((images) => images[0])
-          : undefined;
-        const slugBase =
-          normalizeProductName(name).replace(/\s+/g, "-") || `store-product-${index}`;
-        return {
-          id: `psstore-${timestamp}-${index}-${item.id.replace(/[^a-zA-Z0-9-]/g, "-")}`,
-          slug: `${slugBase}-${timestamp}-${index}`,
-          brand: importBrand,
-          code: importCode.trim() || undefined,
-          variantName: importAsVariant ? importVariantName.trim() : undefined,
-          name,
-          category: importCategory,
-          subcategory: importSubcategoryPath[0] || undefined,
-          subcategoryPath: importSubcategoryPath.length ? importSubcategoryPath : undefined,
-          price: 0,
-          priceCurrency: "ARS",
-          comision: 5000,
-          comisionCurrency: "ARS",
-          gastos: item.lowestPrice,
-          gastosCurrency: "USD",
-          stock: 1,
-          stockUnlimited: true,
-          deliveryUnit: "inmediata",
-          deliveryAmount: 0,
-          rating: 0,
-          reviews: 0,
-          short: "",
-          description: "",
-          features: [],
-          images: productImage ? [productImage] : [],
-          createdAt: new Date().toISOString(),
-        } satisfies Product;
-      }));
+      const drafts = await Promise.all(
+        result.products.map(async (item, index) => {
+          const name = replaceSubcategorySuffix(item.name, "", subcategoryName);
+          const productImage = item.image
+            ? await composeImportedImages([item.image], headerImageForImport).then(
+                (images) => images[0],
+              )
+            : undefined;
+          const slugBase =
+            normalizeProductName(name).replace(/\s+/g, "-") || `store-product-${index}`;
+          return {
+            id: `psstore-${timestamp}-${index}-${item.id.replace(/[^a-zA-Z0-9-]/g, "-")}`,
+            slug: `${slugBase}-${timestamp}-${index}`,
+            brand: importBrand,
+            code: importCode.trim() || undefined,
+            variantName: importAsVariant ? importVariantName.trim() : undefined,
+            name,
+            category: importCategory,
+            subcategory: importSubcategoryPath[0] || undefined,
+            subcategoryPath: importSubcategoryPath.length ? importSubcategoryPath : undefined,
+            price: 0,
+            priceCurrency: "ARS",
+            comision: 5000,
+            comisionCurrency: "ARS",
+            gastos: item.lowestPrice,
+            gastosCurrency: "USD",
+            stock: 1,
+            stockUnlimited: true,
+            deliveryUnit: "inmediata",
+            deliveryAmount: 0,
+            rating: 0,
+            reviews: 0,
+            short: "",
+            description: "",
+            features: [],
+            images: productImage ? [productImage] : [],
+            createdAt: new Date().toISOString(),
+          } satisfies Product;
+        }),
+      );
 
       const newPriceDetails = Object.fromEntries(
-          result.products.map((item, index) => [
-            drafts[index]?.id,
-            {
-              regular: item.basePrice,
-              offer: item.discountedPrice,
-              discount: item.discountText,
-              platforms: item.platforms,
-              image: item.image,
-            },
-          ]),
-        );
+        result.products.map((item, index) => [
+          drafts[index]?.id,
+          {
+            regular: item.basePrice,
+            offer: item.discountedPrice,
+            discount: item.discountText,
+            platforms: item.platforms,
+            image: item.image,
+          },
+        ]),
+      );
       setStoreImportPriceDetails((current) =>
         append ? { ...current, ...newPriceDetails } : newPriceDetails,
       );
@@ -1476,13 +1477,11 @@ function AdminProducts() {
 
     const duplicateIdSet = new Set(duplicateCandidateIds);
     const keepIdSet = new Set(keepDuplicateIds);
-    const acceptedProducts = pendingImportedProducts.filter(
-      (product) => {
-        if (!duplicateIdSet.has(product.id) || keepIdSet.has(product.id)) return true;
-        const choice = importedVariantChoices[product.id];
-        return Boolean(choice && choice.existingVariantAction !== "skip");
-      },
-    );
+    const acceptedProducts = pendingImportedProducts.filter((product) => {
+      if (!duplicateIdSet.has(product.id) || keepIdSet.has(product.id)) return true;
+      const choice = importedVariantChoices[product.id];
+      return Boolean(choice && choice.existingVariantAction !== "skip");
+    });
     void commitImportedProducts(acceptedProducts);
   };
 
@@ -1516,7 +1515,11 @@ function AdminProducts() {
   };
 
   const openEditProductDialog = useCallback(
-    async (product: Product, variant?: ProductVariant) => {
+    async (
+      product: Product,
+      variant?: ProductVariant,
+      additionalVariants: ProductVariant[] = [],
+    ) => {
       let fullProduct = product;
       if (!Object.hasOwn(product, "images") && !Object.hasOwn(product, "image")) {
         const loadedProduct = await getAdminProductById({ data: { id: product.id } });
@@ -1526,40 +1529,54 @@ function AdminProducts() {
         }
         fullProduct = loadedProduct;
       }
-      setEditingProduct(fullProduct);
+      const productWithVariants = additionalVariants.length
+        ? {
+            ...fullProduct,
+            variants: [...(fullProduct.variants ?? []), ...additionalVariants],
+          }
+        : fullProduct;
+      setEditingProduct(productWithVariants);
       setInitialVariantId(variant?.id ?? null);
       setProductForm({
-        id: fullProduct.id,
-        name: fullProduct.name,
-        code: fullProduct.code ?? "",
-        brand: fullProduct.brand,
-        category: fullProduct.category,
-        subcategory: fullProduct.subcategory ?? "",
+        id: productWithVariants.id,
+        name: productWithVariants.name,
+        code: productWithVariants.code ?? "",
+        brand: productWithVariants.brand,
+        category: productWithVariants.category,
+        subcategory: productWithVariants.subcategory ?? "",
         subcategoryPath:
-          fullProduct.subcategoryPath ??
-          (fullProduct.subcategory ? [fullProduct.subcategory] : []),
-        price: fullProduct.price,
-        priceCurrency: fullProduct.priceCurrency ?? "ARS",
-        comision: fullProduct.comision ?? 0,
-        comisionCurrency: fullProduct.comisionCurrency ?? "ARS",
-        stock: fullProduct.stock,
-        stockUnlimited: fullProduct.stockUnlimited ?? false,
-        description: fullProduct.description,
-        features: fullProduct.features ?? [],
-        includes: fullProduct.includes ?? [],
-        images: fullProduct.images ?? [],
-        gastos: fullProduct.gastos ?? 0,
-        gastosCurrency: fullProduct.gastosCurrency ?? "ARS",
-        usdRate: fullProduct.usdRate && fullProduct.usdRate > 0 ? fullProduct.usdRate : usdRate,
-        deliveryUnit: fullProduct.deliveryUnit ?? "inmediata",
-        deliveryAmount: fullProduct.deliveryAmount ?? 0,
-        discount: discounts[fullProduct.id] ?? 0,
-        variants: fullProduct.variants ?? [],
-        supplier: fullProduct.supplier ?? { name: "", phone: "", social: "", purchaseDate: "" },
+          productWithVariants.subcategoryPath ??
+          (productWithVariants.subcategory ? [productWithVariants.subcategory] : []),
+        price: productWithVariants.price,
+        priceCurrency: productWithVariants.priceCurrency ?? "ARS",
+        comision: productWithVariants.comision ?? 0,
+        comisionCurrency: productWithVariants.comisionCurrency ?? "ARS",
+        stock: productWithVariants.stock,
+        stockUnlimited: productWithVariants.stockUnlimited ?? false,
+        description: productWithVariants.description,
+        features: productWithVariants.features ?? [],
+        includes: productWithVariants.includes ?? [],
+        images: productWithVariants.images ?? [],
+        gastos: productWithVariants.gastos ?? 0,
+        gastosCurrency: productWithVariants.gastosCurrency ?? "ARS",
+        usdRate:
+          productWithVariants.usdRate && productWithVariants.usdRate > 0
+            ? productWithVariants.usdRate
+            : usdRate,
+        deliveryUnit: productWithVariants.deliveryUnit ?? "inmediata",
+        deliveryAmount: productWithVariants.deliveryAmount ?? 0,
+        discount: discounts[productWithVariants.id] ?? 0,
+        variants: productWithVariants.variants ?? [],
+        supplier: productWithVariants.supplier ?? {
+          name: "",
+          phone: "",
+          social: "",
+          purchaseDate: "",
+        },
       });
       setPendingDiscounts((current) => ({
         ...current,
-        [fullProduct.id]: String(discounts[fullProduct.id] ?? 0),
+        [productWithVariants.id]: String(discounts[productWithVariants.id] ?? 0),
       }));
       setEditDialogOpen(true);
     },
@@ -1595,7 +1612,8 @@ function AdminProducts() {
 
     try {
       const product = await getAdminProductById({ data: { id: productId } });
-      if (!product) throw new Error("No se pudo cargar el producto completo para enviarlo a la papelera.");
+      if (!product)
+        throw new Error("No se pudo cargar el producto completo para enviarlo a la papelera.");
       if (variantId) {
         const remainingVariants = (product.variants ?? []).filter(
           (variant) => variant.id !== variantId,
@@ -1866,7 +1884,9 @@ function AdminProducts() {
         deletedProducts.map((product) => getAdminProductById({ data: { id: product.id } })),
       );
       if (fullDeletedProducts.some((product) => !product)) {
-        throw new Error("No se pudieron cargar todos los productos antes de enviarlos a la papelera.");
+        throw new Error(
+          "No se pudieron cargar todos los productos antes de enviarlos a la papelera.",
+        );
       }
       for (const product of deletedProducts) {
         const deleted = await deleteAdminProduct({ data: { id: product.id } });
@@ -1877,8 +1897,8 @@ function AdminProducts() {
         if (!saved) throw new Error(`No se pudo actualizar «${product.name}».`);
       }
 
-      fullDeletedProducts.forEach((product) =>
-        product && moveToTrash({ type: "producto", id: product.id, item: product }),
+      fullDeletedProducts.forEach(
+        (product) => product && moveToTrash({ type: "producto", id: product.id, item: product }),
       );
       productsData.splice(0, productsData.length, ...nextProducts);
       setEditableProducts(nextProducts);
@@ -1892,7 +1912,9 @@ function AdminProducts() {
     } catch (error) {
       console.error("Error eliminando productos seleccionados:", error);
       clearBulkProductSelection();
-      toast.error(error instanceof Error ? error.message : "No se pudieron eliminar los productos.");
+      toast.error(
+        error instanceof Error ? error.message : "No se pudieron eliminar los productos.",
+      );
     }
   };
 
@@ -2116,9 +2138,7 @@ function AdminProducts() {
       return;
     }
 
-    setSelectedProductIds((current) =>
-      removeSelectionFromQueue(current, currentSelectionKey),
-    );
+    setSelectedProductIds((current) => removeSelectionFromQueue(current, currentSelectionKey));
     bulkEditQueueRef.current = remainingQueue;
     bulkEditPositionRef.current = nextPosition;
     setBulkEditQueue(remainingQueue);
@@ -2386,6 +2406,62 @@ function AdminProducts() {
   const persistProduct = async () => {
     if (!productForm) return;
 
+    const normalizedBrand: BrandSlug = productForm.brand || "arcade";
+    const productSlug = normalizeProductSlugSegment(productForm.name);
+    if (!productSlug) throw new Error("Ingresá un nombre válido para el producto.");
+
+    if (!editingProduct) {
+      const duplicate = (productsData as Product[]).find((product) => {
+        const sameStore = product.brand === normalizedBrand;
+        return sameStore && normalizeProductSlugSegment(product.name) === productSlug;
+      });
+
+      if (duplicate) {
+        const draftSourceVariants = productForm.variants.length
+          ? productForm.variants
+          : [undefined];
+        const additionalVariants = draftSourceVariants.map((sourceVariant, index) => ({
+          ...(sourceVariant ?? {}),
+          id: `variant-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+          name: sourceVariant?.name?.trim() ?? "",
+          code: sourceVariant?.code ?? (productForm.code.trim() || undefined),
+          price: sourceVariant?.price ?? productForm.price,
+          priceCurrency: sourceVariant?.priceCurrency ?? productForm.priceCurrency,
+          comision: sourceVariant?.comision ?? productForm.comision,
+          comisionCurrency: sourceVariant?.comisionCurrency ?? productForm.comisionCurrency,
+          gastos: sourceVariant?.gastos ?? productForm.gastos,
+          gastosCurrency: sourceVariant?.gastosCurrency ?? productForm.gastosCurrency,
+          description: sourceVariant?.description ?? productForm.description,
+          stock: sourceVariant?.stock ?? productForm.stock,
+          stockUnlimited: sourceVariant?.stockUnlimited ?? productForm.stockUnlimited,
+          features: [...(sourceVariant?.features ?? productForm.features)],
+          includes: [...(sourceVariant?.includes ?? productForm.includes)],
+          deliveryUnit:
+            sourceVariant?.deliveryUnit ??
+            (productForm.deliveryUnit === "" ? undefined : productForm.deliveryUnit),
+          deliveryAmount: sourceVariant?.deliveryAmount ?? productForm.deliveryAmount,
+          discount: sourceVariant?.discount ?? productForm.discount,
+          supplier: sourceVariant?.supplier
+            ? { ...sourceVariant.supplier }
+            : { ...productForm.supplier },
+        }));
+
+        toast.error(
+          `Ya existe "${duplicate.name}" en esta tienda. Se abrió su editor para agregar una variante; completá o revisá su nombre y datos.`,
+        );
+        closeProductEditor();
+        await openEditProductDialog(duplicate, additionalVariants[0], additionalVariants);
+        return;
+      }
+    }
+
+    const variantSlugs = (productForm.variants ?? []).map((variant) =>
+      normalizeProductSlugSegment(variant.name),
+    );
+    if (variantSlugs.some((slug) => !slug) || new Set(variantSlugs).size !== variantSlugs.length) {
+      throw new Error("Cada variante debe tener un nombre único dentro del producto.");
+    }
+
     const processedImages = await Promise.all(
       productForm.images.map(async (image, index) => {
         try {
@@ -2400,7 +2476,6 @@ function AdminProducts() {
 
     let savedProductId = productForm.id;
 
-    const normalizedBrand: BrandSlug = productForm.brand || "arcade";
     const normalizedDeliveryUnit: DeliveryUnit = productForm.deliveryUnit || "inmediata";
 
     const updatedProduct = {
@@ -2620,18 +2695,21 @@ function AdminProducts() {
     });
     return labels;
   }, []);
-  const formatCategoryLabel = useCallback((slug: string) => {
-    const configuredLabel =
-      categoryLabels.get(slug) ?? categoryLabels.get(slug.replace(/^root-/, ""));
-    if (configuredLabel) return configuredLabel;
-    return slug
-      .replace(/^\d+-/, "")
-      .replace(/^root-/, "")
-      .split("-")
-      .filter(Boolean)
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(" ");
-  }, [categoryLabels]);
+  const formatCategoryLabel = useCallback(
+    (slug: string) => {
+      const configuredLabel =
+        categoryLabels.get(slug) ?? categoryLabels.get(slug.replace(/^root-/, ""));
+      if (configuredLabel) return configuredLabel;
+      return slug
+        .replace(/^\d+-/, "")
+        .replace(/^root-/, "")
+        .split("-")
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
+    },
+    [categoryLabels],
+  );
 
   const availableCategoryNodes = useMemo(() => {
     const categoryTrees = new Map<
@@ -2731,9 +2809,12 @@ function AdminProducts() {
     if (node.path.length === 0) return false;
     const ancestorKeys = [
       `category:${node.brand}:${node.category}`,
-      ...node.path.slice(0, -1).map((_, index) =>
-        `subcategory:${node.brand}:${node.category}:${node.path.slice(0, index + 1).join("/")}`,
-      ),
+      ...node.path
+        .slice(0, -1)
+        .map(
+          (_, index) =>
+            `subcategory:${node.brand}:${node.category}:${node.path.slice(0, index + 1).join("/")}`,
+        ),
     ];
     return ancestorKeys.some((key) => selectedKeys.includes(key));
   };
@@ -2760,7 +2841,10 @@ function AdminProducts() {
   const toggleCategoryFilterNode = (node: AdminCategoryFilterNode, checked: boolean) => {
     setCategoryFilter((current) => {
       const next = new Set(current);
-      const isDescendantOf = (candidate: AdminCategoryFilterNode, ancestor: AdminCategoryFilterNode) =>
+      const isDescendantOf = (
+        candidate: AdminCategoryFilterNode,
+        ancestor: AdminCategoryFilterNode,
+      ) =>
         candidate.brand === ancestor.brand &&
         candidate.category === ancestor.category &&
         candidate.path.length > ancestor.path.length &&
@@ -2788,10 +2872,7 @@ function AdminProducts() {
             next.delete(candidate.key);
             return;
           }
-          if (
-            (inheritedCoverage || next.has(candidate.key)) &&
-            isDescendantOf(node, candidate)
-          ) {
+          if ((inheritedCoverage || next.has(candidate.key)) && isDescendantOf(node, candidate)) {
             next.delete(candidate.key);
             candidate.children.forEach((child) => {
               if (child.key === node.key || isDescendantOf(node, child)) {
@@ -2934,17 +3015,19 @@ function AdminProducts() {
   type DisplayRow = { product: Product; variant: ProductVariant | undefined };
 
   const allDisplayRows = useMemo<DisplayRow[]>(() => {
-    return results.flatMap((product): DisplayRow[] => {
-      if (product.variants && product.variants.length > 0) {
-        return product.variants.map((variant) => ({ product, variant }));
-      }
-      return [{ product, variant: undefined }];
-    }).filter((row) => {
-      const isHidden = isProductRowHidden(row.product, row.variant);
-      if (availableOnly && isHidden) return false;
-      if (hiddenOnly && !isHidden) return false;
-      return true;
-    });
+    return results
+      .flatMap((product): DisplayRow[] => {
+        if (product.variants && product.variants.length > 0) {
+          return product.variants.map((variant) => ({ product, variant }));
+        }
+        return [{ product, variant: undefined }];
+      })
+      .filter((row) => {
+        const isHidden = isProductRowHidden(row.product, row.variant);
+        if (availableOnly && isHidden) return false;
+        if (hiddenOnly && !isHidden) return false;
+        return true;
+      });
   }, [results, availableOnly, hiddenOnly]);
   useEffect(() => {
     if (!routeSearch.productId || !pageSize) return;
@@ -3132,10 +3215,10 @@ function AdminProducts() {
       const selectedNode = categoryFilterNodeMap.get(key);
       return Boolean(
         selectedNode &&
-          selectedNode.brand === node.brand &&
-          selectedNode.category === node.category &&
-          selectedNode.path.length > node.path.length &&
-          node.path.every((slug, index) => selectedNode.path[index] === slug),
+        selectedNode.brand === node.brand &&
+        selectedNode.category === node.category &&
+        selectedNode.path.length > node.path.length &&
+        node.path.every((slug, index) => selectedNode.path[index] === slug),
       );
     });
     return (
@@ -3185,12 +3268,8 @@ function AdminProducts() {
         for (const product of page.products) {
           const thumbnails: Array<string | null> = [];
           for (const [index, image] of product.images.entries()) {
-            const existing = index === 0
-              ? product.imageThumbnail
-              : product.imagesThumbnails[index];
-            thumbnails.push(
-              existing ?? (await createImageThumbnailDataUrl(image)),
-            );
+            const existing = index === 0 ? product.imageThumbnail : product.imagesThumbnails[index];
+            thumbnails.push(existing ?? (await createImageThumbnailDataUrl(image)));
           }
           if (thumbnails.some(Boolean)) {
             updates.push({
@@ -3214,7 +3293,9 @@ function AdminProducts() {
       toast.success("Miniaturas del catálogo optimizadas.");
       await queryClient.invalidateQueries({ queryKey: ["products", "card-images"] });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudieron optimizar las imágenes.");
+      toast.error(
+        error instanceof Error ? error.message : "No se pudieron optimizar las imágenes.",
+      );
     } finally {
       setThumbnailMigration(null);
     }
@@ -3895,7 +3976,8 @@ function AdminProducts() {
                       <LoaderCircle className="size-4 animate-spin" />
                     ) : (
                       <Check className="size-4" />
-                    )} Guardar
+                    )}{" "}
+                    Guardar
                   </Button>
                   <Button
                     size="sm"
@@ -4571,11 +4653,15 @@ function AdminProducts() {
           try {
             const header = await optimizeImageDataUrl(await fileToDataUrl(file), 1200);
             if (header.length > 1_500_000) {
-              throw new Error("La cabecera sigue siendo demasiado pesada. Elegí una imagen más pequeña.");
+              throw new Error(
+                "La cabecera sigue siendo demasiado pesada. Elegí una imagen más pequeña.",
+              );
             }
             await persistImportHeaderImage(header);
           } catch (error) {
-            toast.error(error instanceof Error ? error.message : "No se pudo preparar la cabecera.");
+            toast.error(
+              error instanceof Error ? error.message : "No se pudo preparar la cabecera.",
+            );
           }
         }}
       />
@@ -4698,7 +4784,9 @@ function AdminProducts() {
                     : "Importar desde la tienda Store."}
               </span>
               {importSetupSource === "text" ? (
-                <span className="block">Formatos: TXT, CSV, RTF, DOCX, PDF, XLS/XLSX, ODT y ODS.</span>
+                <span className="block">
+                  Formatos: TXT, CSV, RTF, DOCX, PDF, XLS/XLSX, ODT y ODS.
+                </span>
               ) : null}
             </DialogDescription>
           </DialogHeader>
@@ -5826,9 +5914,9 @@ function AdminProducts() {
           <DialogHeader>
             <DialogTitle>Productos con el mismo nombre</DialogTitle>
             <DialogDescription>
-              Encontré {duplicateCandidateIds.length} productos cuyo nombre coincide exactamente
-              con uno del catálogo. Elegí si querés agregarlo aparte, omitirlo o incorporarlo como
-              una variante del producto que ya existe.
+              Encontré {duplicateCandidateIds.length} productos cuyo nombre coincide exactamente con
+              uno del catálogo. Elegí si querés agregarlo aparte, omitirlo o incorporarlo como una
+              variante del producto que ya existe.
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[55dvh] space-y-3 overflow-y-auto pr-1">
@@ -5904,7 +5992,9 @@ function AdminProducts() {
                             if (checked === true) {
                               const firstMatch = variantMatches[0];
                               if (!firstMatch) return;
-                              setKeepDuplicateIds((current) => current.filter((id) => id !== product.id));
+                              setKeepDuplicateIds((current) =>
+                                current.filter((id) => id !== product.id),
+                              );
                               setImportedVariantChoices((current) => ({
                                 ...current,
                                 [product.id]: {
@@ -5981,8 +6071,9 @@ function AdminProducts() {
                           {existingVariantConflict ? (
                             <div className="space-y-2 sm:col-span-2">
                               <p className="text-sm text-amber-500">
-                                Este producto ya tiene una variante con ese nombre. ¿Querés reemplazar
-                                sus datos? El producto base y el identificador de la variante se conservan.
+                                Este producto ya tiene una variante con ese nombre. ¿Querés
+                                reemplazar sus datos? El producto base y el identificador de la
+                                variante se conservan.
                               </p>
                               <Select
                                 value={variantChoice.existingVariantAction ?? ""}
@@ -5996,7 +6087,9 @@ function AdminProducts() {
                                   }))
                                 }
                               >
-                                <SelectTrigger aria-label={`Decidir sobre la variante ${existingVariantConflict.name}`}>
+                                <SelectTrigger
+                                  aria-label={`Decidir sobre la variante ${existingVariantConflict.name}`}
+                                >
                                   <SelectValue placeholder="Elegí qué hacer" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -6068,9 +6161,7 @@ function AdminProducts() {
               ) : (
                 <Check className="mr-2 size-4" />
               )}
-              {isSavingImports
-                ? "Guardando…"
-                : "Confirmar agregados"}
+              {isSavingImports ? "Guardando…" : "Confirmar agregados"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -6695,6 +6786,16 @@ function ProductEditDialog({
 
   const addVariant = () => {
     if (!productForm || !variantNameDraft.trim()) return;
+    const variantSlug = normalizeProductSlugSegment(variantNameDraft);
+    if (
+      !variantSlug ||
+      productForm.variants.some(
+        (variant) => normalizeProductSlugSegment(variant.name) === variantSlug,
+      )
+    ) {
+      toast.error("Ya existe una variante con ese nombre en este producto.");
+      return;
+    }
     const sourceVariant = activeVariant;
     const id = `variant-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const variant: ProductVariant = {
@@ -6747,6 +6848,18 @@ function ProductEditDialog({
 
   const handleSaveVariantEdit = () => {
     if (editingVariantIndex === null || !inlineVariantName.trim()) return;
+    const variantSlug = normalizeProductSlugSegment(inlineVariantName);
+    if (
+      !variantSlug ||
+      productForm?.variants.some(
+        (variant, index) =>
+          index !== editingVariantIndex &&
+          normalizeProductSlugSegment(variant.name) === variantSlug,
+      )
+    ) {
+      toast.error("Ya existe una variante con ese nombre en este producto.");
+      return;
+    }
     updateVariant(editingVariantIndex, { name: inlineVariantName.trim() });
     setEditingVariantIndex(null);
     setInlineVariantName("");
@@ -6831,10 +6944,13 @@ function ProductEditDialog({
       });
       setPerfumeNotesResult(result);
       if (!result.matched) {
-        setPerfumeNotesError(result.reason || "No se pudo confirmar que las notas correspondan a este perfume.");
+        setPerfumeNotesError(
+          result.reason || "No se pudo confirmar que las notas correspondan a este perfume.",
+        );
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "No se pudo importar la descripción.";
+      const message =
+        error instanceof Error ? error.message : "No se pudo importar la descripción.";
       setPerfumeNotesError(message);
     } finally {
       setIsSearchingPerfumeNotes(false);
@@ -7155,9 +7271,7 @@ function ProductEditDialog({
                     <SelectContent>
                       <SelectItem value="none">Sin SKU</SelectItem>
                       {activeSkuCode && !currentSkuIsConfigured ? (
-                        <SelectItem value={activeSkuCode}>
-                          {activeSkuCode} (SKU actual)
-                        </SelectItem>
+                        <SelectItem value={activeSkuCode}>{activeSkuCode} (SKU actual)</SelectItem>
                       ) : null}
                       {productSkuOptions.map((sku) => (
                         <SelectItem key={sku.id} value={sku.code}>
@@ -8073,7 +8187,10 @@ function ProductEditDialog({
                         fuentes verificables y no aplica cambios hasta que las confirmes.
                       </p>
                       {perfumeNotesError ? (
-                        <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                        <p
+                          role="alert"
+                          className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                        >
                           {perfumeNotesError}
                         </p>
                       ) : null}
@@ -8106,7 +8223,9 @@ function ProductEditDialog({
                               type="button"
                               size="sm"
                               disabled={!activeVariant}
-                              onClick={() => applyPerfumeDescription(perfumeNotesResult.description)}
+                              onClick={() =>
+                                applyPerfumeDescription(perfumeNotesResult.description)
+                              }
                             >
                               Usar estas notas
                             </Button>
@@ -8428,14 +8547,9 @@ function ProductEditDialog({
               style={{ boxShadow: "none" }}
             >
               <Save className="mr-2 size-4" />
-              {isSaving
-                ? "Guardando..."
-                : isNewProduct
-                  ? "Guardar producto"
-                  : "Guardar cambios"}
+              {isSaving ? "Guardando..." : isNewProduct ? "Guardar producto" : "Guardar cambios"}
             </Button>
           </div>
-
         </DialogFooter>
         <ConfirmDialog
           open={confirmExitOpen}

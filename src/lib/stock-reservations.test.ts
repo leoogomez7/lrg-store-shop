@@ -3,6 +3,7 @@ import {
   assessStockReservation,
   countReservationBuyersAhead,
   formatReservationCountdown,
+  reservationLeavesStockForOtherBuyers,
   STOCK_RESERVATION_TTL_MS,
   type ReservationRecord,
 } from "./stock-reservations";
@@ -80,6 +81,11 @@ describe("stock reservation leases", () => {
   it("renders a stable mm:ss countdown", () => {
     expect(formatReservationCountdown(new Date(now + 65_100).toISOString(), now)).toBe("01:06");
     expect(formatReservationCountdown(new Date(now - 1).toISOString(), now)).toBe("00:00");
+  });
+
+  it("only leaves a reservation countdown when no stock remains for other buyers", () => {
+    expect(reservationLeavesStockForOtherBuyers(10, 4)).toBe(true);
+    expect(reservationLeavesStockForOtherBuyers(4, 4)).toBe(false);
   });
 
   it("counts active reservations and queued buyers ahead of the current visitor", () => {

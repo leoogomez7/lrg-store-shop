@@ -90,6 +90,13 @@ export function formatReservationCountdown(expiresAt: string, now: number) {
   return `${minutesText}:${secondsText}`;
 }
 
+export function reservationLeavesStockForOtherBuyers(
+  availableQuantity: number,
+  requestedQuantity: number,
+) {
+  return availableQuantity > requestedQuantity;
+}
+
 export function countReservationBuyersAhead({
   ownerId,
   records,

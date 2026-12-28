@@ -1,11 +1,13 @@
-import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Heart, ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useKindeAuth } from "@kinde-oss/kinde-auth-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProductVisual } from "@/components/common/product-visual";
+import { ProductPageLink } from "@/components/product/product-page-link";
 import { formatPrice } from "@/lib/format";
+import { normalizeProductSlugSegment } from "@/lib/product-slug";
 import { useCart } from "@/store/cart-context";
 import type { Product } from "@/data/products";
 import {
@@ -41,12 +43,33 @@ export function ProductCard({
     if (match) return `Entrega ${match[1]} días`;
     return undefined;
   })();
+  const productSlug = normalizeProductSlugSegment(product.name) || "producto";
+  const variantSlug = normalizeProductSlugSegment(product.variantName);
   const preloadProductRoute = () => {
-    void router.preloadRoute({
-      to: "/$brand/producto/$slug",
-      params: { brand: product.brand, slug: product.slug },
-      search: product.variantId ? { variant: product.variantId } : {},
-    });
+    if (variantSlug) {
+      void router.preloadRoute({
+        to: "/$brand/$productSlug/$variantSlug",
+        params: { brand: product.brand, productSlug, variantSlug },
+      });
+    } else {
+      void router.preloadRoute({
+        to: "/$brand/$productSlug",
+        params: { brand: product.brand, productSlug },
+      });
+    }
+  };
+  const navigateToProduct = () => {
+    if (variantSlug) {
+      void navigate({
+        to: "/$brand/$productSlug/$variantSlug",
+        params: { brand: product.brand, productSlug, variantSlug },
+      });
+    } else {
+      void navigate({
+        to: "/$brand/$productSlug",
+        params: { brand: product.brand, productSlug },
+      });
+    }
   };
 
   useEffect(() => {
@@ -68,21 +91,11 @@ export function ProductCard({
       aria-label={`Ver descripción de ${product.name}`}
       onPointerEnter={preloadProductRoute}
       onFocus={preloadProductRoute}
-      onClick={() =>
-        navigate({
-          to: "/$brand/producto/$slug",
-          params: { brand: product.brand, slug: product.slug },
-          search: product.variantId ? { variant: product.variantId } : {},
-        })
-      }
+      onClick={navigateToProduct}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          navigate({
-            to: "/$brand/producto/$slug",
-            params: { brand: product.brand, slug: product.slug },
-            search: product.variantId ? { variant: product.variantId } : {},
-          });
+          navigateToProduct();
         }
       }}
       style={{
@@ -93,10 +106,10 @@ export function ProductCard({
       }}
     >
       <div className="relative">
-        <Link
-          to="/$brand/producto/$slug"
-          params={{ brand: product.brand, slug: product.slug }}
-          search={product.variantId ? { variant: product.variantId } : {}}
+        <ProductPageLink
+          brand={product.brand}
+          name={product.name}
+          variantName={product.variantName}
           className="relative block cursor-pointer"
         >
           <ProductVisual
@@ -141,21 +154,21 @@ export function ProductCard({
           >
             <Heart className={isFavorite ? "fill-current text-rose-500" : ""} />
           </Button>
-        </Link>
+        </ProductPageLink>
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5 p-3">
         <div>
           <div>
             <h3 className="font-display leading-snug font-semibold">
-              <Link
-                to="/$brand/producto/$slug"
-                params={{ brand: product.brand, slug: product.slug }}
-                search={product.variantId ? { variant: product.variantId } : {}}
+              <ProductPageLink
+                brand={product.brand}
+                name={product.name}
+                variantName={product.variantName}
                 className="cursor-pointer transition-colors hover:text-primary"
               >
                 {product.name}
-              </Link>
+              </ProductPageLink>
             </h3>
             {product.variantName && (
               <span className="mt-1 inline-flex rounded-full border border-border/80 bg-background/60 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">

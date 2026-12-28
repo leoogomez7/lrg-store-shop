@@ -1,4 +1,8 @@
 import storeShopLogo from "@/assets/logo.png";
+import arcadeLogo from "@/assets/logo-arcade.png";
+import scentsLogo from "@/assets/logo-scents.png";
+import webDeveloperLogo from "@/assets/logo-web-developer.png";
+import type { BrandSlug } from "@/config/brands/types";
 import { cn } from "@/lib/utils";
 import { cropImageDataUrl } from "@/lib/image-processing";
 import {
@@ -14,6 +18,7 @@ import {
 
 const patterns = ["grid", "rings", "waves"] as const;
 const croppedImageCache = new Map<string, string | null>();
+let hasDisplayedProductLoadingScreen = false;
 const ProductImageLoadContext = createContext<{
   markReady: (id: string) => void;
   loadEagerly: boolean;
@@ -137,8 +142,24 @@ function ProductImageLoader() {
   );
 }
 
-function ProductCatalogLoadingScreen({ loaded, total }: { loaded: number; total: number }) {
+function ProductCatalogLoadingScreen({
+  loaded,
+  total,
+  brandSlug,
+}: {
+  loaded: number;
+  total: number;
+  brandSlug?: BrandSlug;
+}) {
   const progress = total ? Math.round((loaded / total) * 100) : 100;
+  const logo =
+    brandSlug === "arcade"
+      ? arcadeLogo
+      : brandSlug === "scents"
+        ? scentsLogo
+        : brandSlug === "web-developer"
+          ? webDeveloperLogo
+          : storeShopLogo;
 
   return (
     <div className="catalog-image-loading-screen" role="status" aria-live="polite">
@@ -147,8 +168,8 @@ function ProductCatalogLoadingScreen({ loaded, total }: { loaded: number; total:
         <span />
       </div>
       <div className="catalog-image-loading-content">
-        <div className="catalog-image-loading-logo">
-          <img src={storeShopLogo} alt="" decoding="async" />
+        <div className="catalog-image-loading-orbit">
+          <img src={logo} alt="" decoding="async" />
           <span className="catalog-image-loading-satellite" />
         </div>
         <p className="mt-7 text-xs font-medium tracking-[0.22em] text-muted-foreground uppercase">
@@ -186,14 +207,20 @@ function ProductCatalogLoadingScreen({ loaded, total }: { loaded: number; total:
 
 export function ProductImageLoadBoundary({
   imageIds,
+  isPreparingImages = false,
+  brandSlug,
   children,
 }: {
   imageIds: string[];
+  isPreparingImages?: boolean;
+  brandSlug?: BrandSlug;
   children: ReactNode;
 }) {
-  const [trackedImageIds] = useState(() => Array.from(new Set(imageIds)));
+  const trackedImageIds = Array.from(new Set(imageIds));
   const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
-  const [showLoadingScreen, setShowLoadingScreen] = useState(() => trackedImageIds.length > 0);
+  const [showLoadingScreen, setShowLoadingScreen] = useState(
+    () => !hasDisplayedProductLoadingScreen,
+  );
   const startedAt = useRef(Date.now());
   const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
   const markReady = useCallback(
@@ -215,12 +242,17 @@ export function ProductImageLoadBoundary({
   );
 
   useEffect(() => {
+    if (showLoadingScreen) hasDisplayedProductLoadingScreen = true;
+  }, [showLoadingScreen]);
+
+  useEffect(() => {
     if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
+    if (isPreparingImages) return;
     const minimumDisplayTime = 700;
     const remaining = Math.max(0, minimumDisplayTime - (Date.now() - startedAt.current));
     const timeout = window.setTimeout(() => setShowLoadingScreen(false), remaining);
     return () => window.clearTimeout(timeout);
-  }, [loadedCount, showLoadingScreen, trackedImageIds.length]);
+  }, [isPreparingImages, loadedCount, showLoadingScreen, trackedImageIds.length]);
 
   useEffect(() => {
     if (!showLoadingScreen) return;
@@ -235,7 +267,11 @@ export function ProductImageLoadBoundary({
     <ProductImageLoadContext.Provider value={contextValue}>
       {children}
       {showLoadingScreen && (
-        <ProductCatalogLoadingScreen loaded={loadedCount} total={trackedImageIds.length} />
+        <ProductCatalogLoadingScreen
+          loaded={loadedCount}
+          total={trackedImageIds.length}
+          brandSlug={brandSlug}
+        />
       )}
     </ProductImageLoadContext.Provider>
   );

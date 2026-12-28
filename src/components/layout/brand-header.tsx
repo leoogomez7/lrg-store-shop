@@ -26,6 +26,7 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "re
 import { useKindeAuth } from "@kinde-oss/kinde-auth-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/common/brand-mark";
+import { ProductPageLink } from "@/components/product/product-page-link";
 import { KindeAuthGate } from "@/components/common/kinde-auth-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/store/cart-context";
 import { getAuthRole } from "@/lib/auth-role";
 import { catalogQueries } from "@/services/catalog.service";
+import { normalizeProductSlugSegment } from "@/lib/product-slug";
 import { WEB_DEVELOPER_URL } from "@/lib/seo";
 
 export function BrandHeader({
@@ -185,11 +187,19 @@ function BrandHeaderContent({
 
   const openSearchSuggestion = (product: (typeof searchSuggestions)[number]) => {
     setSearchOpen(false);
-    void navigate({
-      to: "/$brand/producto/$slug",
-      params: { brand: product.brand, slug: product.slug },
-      search: product.variantId ? { variant: product.variantId } : {},
-    });
+    const productSlug = normalizeProductSlugSegment(product.name) || "producto";
+    const variantSlug = normalizeProductSlugSegment(product.variantName);
+    if (variantSlug) {
+      void navigate({
+        to: "/$brand/$productSlug/$variantSlug",
+        params: { brand: product.brand, productSlug, variantSlug },
+      });
+    } else {
+      void navigate({
+        to: "/$brand/$productSlug",
+        params: { brand: product.brand, productSlug },
+      });
+    }
   };
 
   const defaultLinks: Array<{ label: string; to?: string; href?: string; exact?: boolean }> = [];
@@ -422,7 +432,14 @@ function BrandHeaderContent({
                             className="px-4 py-3 border-b text-sm hover:bg-accent/50"
                           >
                             <div className="mb-1 min-w-0">
-                              <div className="truncate font-medium">{item.name}</div>
+                              <ProductPageLink
+                                brand={item.brand}
+                                name={item.name}
+                                variantName={item.variantName}
+                                className="block truncate font-medium hover:text-primary"
+                              >
+                                {item.name}
+                              </ProductPageLink>
                               {item.variantName ? (
                                 <div className="truncate text-xs text-muted-foreground">
                                   {item.variantName}
@@ -580,7 +597,10 @@ function BrandHeaderContent({
                           Escribí al menos 2 caracteres para buscar.
                         </p>
                       ) : isWaitingForSuggestions || isFetchingSuggestions ? (
-                        <p className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground" role="status">
+                        <p
+                          className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground"
+                          role="status"
+                        >
                           <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
                           Cargando búsqueda…
                         </p>
@@ -589,9 +609,15 @@ function BrandHeaderContent({
                           No se pudo cargar la búsqueda. Presioná Enter para ver resultados.
                         </p>
                       ) : searchSuggestions.length ? (
-                        <ul role="listbox" aria-label="Productos coincidentes" className="max-h-80 overflow-y-auto py-1">
+                        <ul
+                          role="listbox"
+                          aria-label="Productos coincidentes"
+                          className="max-h-80 overflow-y-auto py-1"
+                        >
                           {searchSuggestions.map((product) => {
-                            const productBrand = brandList.find((entry) => entry.slug === product.brand);
+                            const productBrand = brandList.find(
+                              (entry) => entry.slug === product.brand,
+                            );
                             return (
                               <li key={product.id} role="option" aria-selected={false}>
                                 <button
@@ -600,16 +626,23 @@ function BrandHeaderContent({
                                   onClick={() => openSearchSuggestion(product)}
                                 >
                                   <span className="min-w-0">
-                                    <span className="block truncate text-sm font-medium">{product.name}</span>
+                                    <span className="block truncate text-sm font-medium">
+                                      {product.name}
+                                    </span>
                                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                                      {[product.variantName, productBrand?.shortName ?? product.brand]
+                                      {[
+                                        product.variantName,
+                                        productBrand?.shortName ?? product.brand,
+                                      ]
                                         .filter(Boolean)
                                         .join(" · ")}
                                     </span>
                                   </span>
                                   <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
                                     {product.priceCurrency === "USD" ? "US$ " : "$ "}
-                                    {new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(product.price)}
+                                    {new Intl.NumberFormat("es-AR", {
+                                      maximumFractionDigits: 0,
+                                    }).format(product.price)}
                                   </span>
                                 </button>
                               </li>
@@ -618,7 +651,8 @@ function BrandHeaderContent({
                         </ul>
                       ) : (
                         <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-                          No encontramos coincidencias. Presioná Enter para buscar en todo el catálogo.
+                          No encontramos coincidencias. Presioná Enter para buscar en todo el
+                          catálogo.
                         </p>
                       )}
                     </div>

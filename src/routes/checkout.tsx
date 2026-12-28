@@ -35,7 +35,10 @@ import {
   type PaymentIntentData,
 } from "@/server/mercadopago";
 import { formatPrice } from "@/lib/format";
-import { formatReservationCountdown } from "@/lib/stock-reservations";
+import {
+  formatReservationCountdown,
+  reservationLeavesStockForOtherBuyers,
+} from "@/lib/stock-reservations";
 import { extractStreetNumberFromResult, splitStreetAndNumber } from "@/lib/address";
 import { getUserProfile, getUserAddresses, updateUserProfile } from "@/lib/user";
 
@@ -96,7 +99,13 @@ function CheckoutPage() {
   const [paymentApproved, setPaymentApproved] = useState(false);
   const activeReservationCountdowns = items.flatMap((item) => {
     const reservation = stockReservationStatuses[item.id];
-    if (reservation?.state !== "reserved" || !reservation.expiresAt) return [];
+    if (
+      reservation?.state !== "reserved" ||
+      !reservation.expiresAt ||
+      reservationLeavesStockForOtherBuyers(reservation.availableQuantity, item.quantity)
+    ) {
+      return [];
+    }
     return [
       {
         name: item.name,

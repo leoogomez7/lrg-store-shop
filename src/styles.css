@@ -184,8 +184,8 @@ input[type="password"]::-webkit-textfield-decoration-container {
 .catalog-image-loading-orbit {
   position: relative;
   display: grid;
-  width: 154px;
-  height: 154px;
+  width: clamp(112px, 16vw, 154px);
+  height: clamp(112px, 16vw, 154px);
   place-items: center;
   border: 1px solid color-mix(in oklch, var(--catalog-gold) 35%, transparent);
   border-radius: 50%;
@@ -206,8 +206,8 @@ input[type="password"]::-webkit-textfield-decoration-container {
 }
 
 .catalog-image-loading-orbit > img {
-  width: 136px;
-  height: 136px;
+  width: 88%;
+  height: 88%;
   border-radius: 50%;
   object-fit: contain;
 }

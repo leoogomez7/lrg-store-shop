@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQueries } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CreditCard,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProductVisual } from "@/components/common/product-visual";
+import { ProductPageLink } from "@/components/product/product-page-link";
 import { LoadingState } from "@/components/common/loading-state";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -29,9 +31,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatPrice } from "@/lib/format";
 import { useCart } from "@/store/cart-context";
+import { catalogQueries } from "@/services/catalog.service";
 import { toast } from "sonner";
 import { loadAdminSettings } from "@/server/persistence";
-import { formatReservationCountdown } from "@/lib/stock-reservations";
+import {
+  formatReservationCountdown,
+  reservationLeavesStockForOtherBuyers,
+} from "@/lib/stock-reservations";
 
 export const Route = createFileRoute("/carrito")({
   head: () => ({
@@ -64,6 +70,15 @@ function CartPage() {
     stockReservationsUpdatingPriority,
     canProceedToCheckout,
   } = useCart();
+  const imageProductIds = Array.from(
+    new Set(items.map((item) => item.id.split("::")[0]).filter(Boolean)),
+  );
+  const imageQueries = useQueries({
+    queries: Array.from({ length: Math.ceil(imageProductIds.length / 40) }, (_, index) =>
+      imageProductIds.slice(index * 40, index * 40 + 40),
+    ).map((ids) => catalogQueries.cardImages(ids)),
+  });
+  const cartCardImages = Object.assign({}, ...imageQueries.map((query) => query.data ?? {}));
   const reservationsPending =
     stockReservationsLoading || items.some((item) => !stockReservationStatuses[item.id]);
   const waitingForReservation = items.some(
@@ -248,166 +263,173 @@ function CartPage() {
           ) : (
             <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
               <section className="space-y-4">
-                {items.map((item) => (
+                {items.map((item) =>
                   (() => {
                     const reservation = stockReservationStatuses[item.id];
                     const countdown = reservation?.expiresAt
                       ? formatReservationCountdown(reservation.expiresAt, stockReservationNow)
                       : null;
                     return (
-                  <article
-                    key={item.id}
-                    className="glass-panel relative flex flex-wrap gap-4 rounded-2xl p-4"
-                  >
-                    <Link
-                      to="/$brand/producto/$slug"
-                      params={{ brand: item.brand, slug: item.slug }}
-                      aria-label={`Ver ${item.name}`}
-                      className="shrink-0 transition-opacity hover:opacity-80"
-                    >
-                      <ProductVisual
-                        seed={item.id}
-                        label={item.name}
-                        {...(item.image ? { image: item.image } : {})}
-                        className="size-24 rounded-xl"
-                      />
-                    </Link>
-                    <div className="min-w-50 flex-1">
-                      <div className="mb-1 flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-surface-2 px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                          {getBrand(item.brand)?.shortName ?? item.brand}
-                        </span>
-                      </div>
-                      <Link
-                        to="/$brand/producto/$slug"
-                        params={{ brand: item.brand, slug: item.slug }}
-                        className="group block w-fit pl-2"
+                      <article
+                        key={item.id}
+                        className="glass-panel relative flex flex-wrap gap-4 rounded-2xl p-4"
                       >
-                        <h2 className="font-display font-semibold group-hover:text-primary">
-                          {item.name}
-                        </h2>
-                      </Link>
-                      {item.variantName && (
-                        <span className="mt-1 flex w-fit rounded-full border border-border px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                          {item.variantName}
-                        </span>
-                      )}
-                      <p className="mt-1 pl-2 text-sm text-muted-foreground">
-                        {formatPrice(item.price)} ·{" "}
-                        {reservation?.state === "sold"
-                          ? "Sin stock"
-                          : item.stockUnlimited
-                            ? "∞ Stock ilimitado"
-                            : `${item.stock} disponibles`}
-                      </p>
-                      {reservation?.state === "reserved" && countdown ? (
-                        <p className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-                          Tenés prioridad para comprar este producto durante {countdown}.
-                        </p>
-                      ) : null}
-                      {reservation?.state === "waiting" ? (
-                        <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                          {stockReservationsUpdatingPriority &&
-                          countdown === "00:00"
-                            ? "Cargando prioridad..."
-                            : reservation.buyersAhead !== undefined
-                              ? `Hay ${reservation.buyersAhead} ${
-                                  reservation.buyersAhead === 1 ? "comprador" : "compradores"
-                                } delante de vos.${
-                                  countdown
-                                    ? ` Se libera en ${countdown}.`
-                                    : " Te reservaremos el producto cuando quede disponible."
-                                }`
-                              : "Estás en espera. Te reservaremos el producto cuando quede disponible."}
-                        </p>
-                      ) : null}
-                      {reservation?.state === "expired" ? (
-                        <p className="mt-2 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
-                          Se venció tu prioridad de compra. Otro comprador puede reservarlo.
-                        </p>
-                      ) : null}
-                      {reservation?.state === "sold" ? (
-                        <p className="mt-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                          Otro cliente compró la última unidad. No se puede finalizar este producto.
-                        </p>
-                      ) : null}
-                      {reservation?.state === "unavailable" ? (
-                        <p className="mt-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                          No se pudo comprobar el stock. Volvé a intentarlo antes de pagar.
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="order-3 flex w-full shrink-0 items-center justify-between gap-3 pt-0 sm:order-0 sm:ml-auto sm:w-36 sm:flex-col sm:items-center sm:gap-2 sm:pt-8">
-                      <p className="font-display text-center text-lg font-semibold">
-                        {formatPrice(item.price * item.quantity)}
-                      </p>
-                      <div className="flex max-w-full items-center gap-0.5 rounded-full border border-border bg-background/70 p-0.5">
+                        <ProductPageLink
+                          brand={item.brand}
+                          name={item.name}
+                          variantName={item.variantName}
+                          aria-label={`Ver ${item.name}`}
+                          className="shrink-0 transition-opacity hover:opacity-80"
+                        >
+                          <ProductVisual
+                            seed={item.id}
+                            label={item.name}
+                            image={item.image ?? cartCardImages[item.id.split("::")[0] ?? ""]}
+                            className="size-24 rounded-xl"
+                          />
+                        </ProductPageLink>
+                        <div className="min-w-50 flex-1">
+                          <div className="mb-1 flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-surface-2 px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                              {getBrand(item.brand)?.shortName ?? item.brand}
+                            </span>
+                          </div>
+                          <ProductPageLink
+                            brand={item.brand}
+                            name={item.name}
+                            variantName={item.variantName}
+                            className="group block w-fit pl-2"
+                          >
+                            <h2 className="font-display font-semibold group-hover:text-primary">
+                              {item.name}
+                            </h2>
+                          </ProductPageLink>
+                          {item.variantName && (
+                            <span className="mt-1 flex w-fit rounded-full border border-border px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                              {item.variantName}
+                            </span>
+                          )}
+                          <p className="mt-1 pl-2 text-sm text-muted-foreground">
+                            {formatPrice(item.price)} ·{" "}
+                            {reservation?.state === "sold"
+                              ? "Sin stock"
+                              : item.stockUnlimited
+                                ? "∞ Stock ilimitado"
+                                : `${item.stock} disponibles`}
+                          </p>
+                          {reservation?.state === "reserved" &&
+                          countdown &&
+                          !reservationLeavesStockForOtherBuyers(
+                            reservation.availableQuantity,
+                            item.quantity,
+                          ) ? (
+                            <p className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                              Tenés prioridad para comprar este producto durante {countdown}.
+                            </p>
+                          ) : null}
+                          {reservation?.state === "waiting" ? (
+                            <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                              {stockReservationsUpdatingPriority && countdown === "00:00"
+                                ? "Cargando prioridad..."
+                                : reservation.buyersAhead !== undefined
+                                  ? `Hay ${reservation.buyersAhead} ${
+                                      reservation.buyersAhead === 1 ? "comprador" : "compradores"
+                                    } delante de vos.${
+                                      countdown
+                                        ? ` Se libera en ${countdown}.`
+                                        : " Te reservaremos el producto cuando quede disponible."
+                                    }`
+                                  : "Estás en espera. Te reservaremos el producto cuando quede disponible."}
+                            </p>
+                          ) : null}
+                          {reservation?.state === "expired" ? (
+                            <p className="mt-2 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
+                              Se venció tu prioridad de compra. Otro comprador puede reservarlo.
+                            </p>
+                          ) : null}
+                          {reservation?.state === "sold" ? (
+                            <p className="mt-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                              Otro cliente compró la última unidad. No se puede finalizar este
+                              producto.
+                            </p>
+                          ) : null}
+                          {reservation?.state === "unavailable" ? (
+                            <p className="mt-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                              No se pudo comprobar el stock. Volvé a intentarlo antes de pagar.
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="order-3 flex w-full shrink-0 items-center justify-between gap-3 pt-0 sm:order-0 sm:ml-auto sm:w-36 sm:flex-col sm:items-center sm:gap-2 sm:pt-8">
+                          <p className="font-display text-center text-lg font-semibold">
+                            {formatPrice(item.price * item.quantity)}
+                          </p>
+                          <div className="flex max-w-full items-center gap-0.5 rounded-full border border-border bg-background/70 p-0.5">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-7 rounded-full"
+                              onClick={() => setQuantity(item.id, item.quantity - 1)}
+                              aria-label="Restar unidad"
+                              disabled={item.quantity <= 1}
+                            >
+                              <Minus className="size-4" />
+                            </Button>
+                            <input
+                              type="number"
+                              min={1}
+                              max={item.stockUnlimited ? undefined : item.stock}
+                              value={item.quantity}
+                              onChange={(event) => {
+                                const nextQuantity = Number(event.target.value);
+                                if (!Number.isFinite(nextQuantity)) return;
+                                const limitedQuantity = item.stockUnlimited
+                                  ? Math.max(1, nextQuantity)
+                                  : Math.min(Math.max(1, nextQuantity), item.stock);
+                                setQuantity(item.id, limitedQuantity);
+                              }}
+                              className="quantity-input h-7 w-8 rounded-lg border-0 bg-transparent text-center text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-primary"
+                              aria-label={`Cantidad de ${item.name}`}
+                            />
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-7 rounded-full"
+                              onClick={() => {
+                                if (!item.stockUnlimited && item.quantity >= item.stock) {
+                                  toast.error("No hay más stock disponible para agregar.", {
+                                    description: `${item.name} alcanzó su límite de stock.`,
+                                  });
+                                  return;
+                                }
+                                setQuantity(item.id, item.quantity + 1);
+                              }}
+                              aria-label="Sumar unidad"
+                            >
+                              <Plus className="size-4" />
+                            </Button>
+                          </div>
+                        </div>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-7 rounded-full"
-                          onClick={() => setQuantity(item.id, item.quantity - 1)}
-                          aria-label="Restar unidad"
-                          disabled={item.quantity <= 1}
+                          className="absolute right-3 top-1 size-8 rounded-full text-white hover:border-red-500 hover:bg-red-500/10 hover:text-white"
+                          onClick={() =>
+                            setConfirmState({
+                              open: true,
+                              title: `Eliminar "${item.name}" del carrito?`,
+                              description: undefined,
+                              onConfirm: () => removeItem(item.id),
+                            })
+                          }
+                          aria-label={`Eliminar ${item.name}`}
+                          title="Eliminar"
                         >
-                          <Minus className="size-4" />
+                          <X className="size-4" />
                         </Button>
-                        <input
-                          type="number"
-                          min={1}
-                          max={item.stockUnlimited ? undefined : item.stock}
-                          value={item.quantity}
-                          onChange={(event) => {
-                            const nextQuantity = Number(event.target.value);
-                            if (!Number.isFinite(nextQuantity)) return;
-                            const limitedQuantity = item.stockUnlimited
-                              ? Math.max(1, nextQuantity)
-                              : Math.min(Math.max(1, nextQuantity), item.stock);
-                            setQuantity(item.id, limitedQuantity);
-                          }}
-                          className="quantity-input h-7 w-8 rounded-lg border-0 bg-transparent text-center text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-primary"
-                          aria-label={`Cantidad de ${item.name}`}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7 rounded-full"
-                          onClick={() => {
-                            if (!item.stockUnlimited && item.quantity >= item.stock) {
-                              toast.error("No hay más stock disponible para agregar.", {
-                                description: `${item.name} alcanzó su límite de stock.`,
-                              });
-                              return;
-                            }
-                            setQuantity(item.id, item.quantity + 1);
-                          }}
-                          aria-label="Sumar unidad"
-                        >
-                          <Plus className="size-4" />
-                        </Button>
-                      </div>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-3 top-1 size-8 rounded-full text-white hover:border-red-500 hover:bg-red-500/10 hover:text-white"
-                      onClick={() =>
-                        setConfirmState({
-                          open: true,
-                          title: `Eliminar "${item.name}" del carrito?`,
-                          description: undefined,
-                          onConfirm: () => removeItem(item.id),
-                        })
-                      }
-                      aria-label={`Eliminar ${item.name}`}
-                      title="Eliminar"
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </article>
+                      </article>
                     );
-                  })()
-                ))}
+                  })(),
+                )}
 
                 <Button
                   variant="ghost"
