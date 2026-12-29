@@ -277,8 +277,14 @@ export function CatalogPage({ search, settings }: CatalogPageProps) {
   );
   const paginatedResultsWithImages = paginatedResults.map((product) => {
     const parentId = product.parentId ?? product.id.split("::")[0]!;
-    const image = cardImages[parentId];
-    return image ? { ...product, image, images: [image] } : product;
+    const cardImage = cardImages[parentId];
+    return cardImage
+      ? {
+          ...product,
+          image: cardImage.image,
+          images: [cardImage.image, ...(cardImage.fallbackImage ? [cardImage.fallbackImage] : [])],
+        }
+      : product;
   });
   const catalogImageIds = paginatedResultsWithImages
     .filter((product) => Boolean(product.images?.[0]))

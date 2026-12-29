@@ -1578,13 +1578,14 @@ export const getCatalogProductCardImages = createServerFn({ method: "POST" })
     }
     return { productIds: Array.from(new Set(data.productIds)) };
   })
-  .handler(async ({ data }): Promise<Array<{ id: string; image: string }>> => {
-    if (!data.productIds.length) return [];
-    const database = await ensureAdminTables();
-    if (!database) return [];
-    const placeholders = data.productIds.map(() => "?").join(", ");
-    const result = await database.execute({
-      sql: `SELECT id, COALESCE(
+  .handler(
+    async ({ data }): Promise<Array<{ id: string; image: string; fallbackImage?: string }>> => {
+      if (!data.productIds.length) return [];
+      const database = await ensureAdminTables();
+      if (!database) return [];
+      const placeholders = data.productIds.map(() => "?").join(", ");
+      const result = await database.execute({
+        sql: `SELECT id, COALESCE(
               json_extract(productData, '$.imageThumbnail'),
               json_extract(productData, '$.imagesThumbnails[0]'),
               CASE
@@ -1593,17 +1594,33 @@ export const getCatalogProductCardImages = createServerFn({ method: "POST" })
               END,
               json_extract(productData, '$.image'),
               json_extract(productData, '$.images[0]')
-            ) AS image
+            ) AS image,
+            CASE
+              WHEN COALESCE(json_extract(productData, '$.image'), json_extract(productData, '$.images[0]')) NOT LIKE 'data:image/%'
+              THEN COALESCE(json_extract(productData, '$.image'), json_extract(productData, '$.images[0]'))
+            END AS fallbackImage
             FROM products
             WHERE id IN (${placeholders})`,
-      args: data.productIds,
-    });
-    return result.rows.flatMap((row) => {
-      const id = row["id"];
-      const image = row["image"];
-      return typeof id === "string" && typeof image === "string" && image ? [{ id, image }] : [];
-    });
-  });
+        args: data.productIds,
+      });
+      return result.rows.flatMap((row) => {
+        const id = row["id"];
+        const image = row["image"];
+        const fallbackImage = row["fallbackImage"];
+        return typeof id === "string" && typeof image === "string" && image
+          ? [
+              {
+                id,
+                image,
+                ...(typeof fallbackImage === "string" && fallbackImage !== image
+                  ? { fallbackImage }
+                  : {}),
+              },
+            ]
+          : [];
+      });
+    },
+  );
 
 export const getAdminProductThumbnailMigrationPage = createServerFn({ method: "POST" })
   .validator((data: { offset: number; limit?: number }) => {

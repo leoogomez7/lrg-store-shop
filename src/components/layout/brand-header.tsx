@@ -570,110 +570,7 @@ function BrandHeaderContent({
               ) : null}
             </div>
 
-            {searchOpen ? (
-              <form
-                onSubmit={submitProductSearch}
-                className="-order-1 flex min-w-0 items-center gap-1"
-                role="search"
-              >
-                <div className="relative min-w-0">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    ref={searchInputRef}
-                    type="search"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setSearchOpen(false);
-                    }}
-                    placeholder="Buscar productos"
-                    aria-label="Buscar productos"
-                    className="h-9 w-[min(15rem,38vw)] pl-8"
-                  />
-                  {normalizedSearchQuery.length > 0 && (
-                    <div className="absolute left-0 top-[calc(100%+0.5rem)] z-60 w-[min(24rem,85vw)] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl">
-                      {normalizedSearchQuery.length < 2 ? (
-                        <p className="px-4 py-3 text-sm text-muted-foreground">
-                          Escribí al menos 2 caracteres para buscar.
-                        </p>
-                      ) : isWaitingForSuggestions || isFetchingSuggestions ? (
-                        <p
-                          className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground"
-                          role="status"
-                        >
-                          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                          Cargando búsqueda…
-                        </p>
-                      ) : searchSuggestionsFailed ? (
-                        <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-                          No se pudo cargar la búsqueda. Presioná Enter para ver resultados.
-                        </p>
-                      ) : searchSuggestions.length ? (
-                        <ul
-                          role="listbox"
-                          aria-label="Productos coincidentes"
-                          className="max-h-80 overflow-y-auto py-1"
-                        >
-                          {searchSuggestions.map((product) => {
-                            const productBrand = brandList.find(
-                              (entry) => entry.slug === product.brand,
-                            );
-                            return (
-                              <li key={product.id} role="option" aria-selected={false}>
-                                <button
-                                  type="button"
-                                  className="flex w-full items-start justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-                                  onClick={() => openSearchSuggestion(product)}
-                                >
-                                  <span className="min-w-0">
-                                    <span className="block truncate text-sm font-medium">
-                                      {product.name}
-                                    </span>
-                                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                                      {[
-                                        product.variantName,
-                                        productBrand?.shortName ?? product.brand,
-                                      ]
-                                        .filter(Boolean)
-                                        .join(" · ")}
-                                    </span>
-                                  </span>
-                                  <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
-                                    {product.priceCurrency === "USD" ? "US$ " : "$ "}
-                                    {new Intl.NumberFormat("es-AR", {
-                                      maximumFractionDigits: 0,
-                                    }).format(product.price)}
-                                  </span>
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      ) : (
-                        <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-                          No encontramos coincidencias. Presioná Enter para buscar en todo el
-                          catálogo.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <Button type="submit" size="icon" className="size-9 shrink-0" aria-label="Buscar">
-                  <Search className="size-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-9 shrink-0 rounded-xl"
-                  title="Cerrar búsqueda"
-                  aria-label="Cerrar búsqueda"
-                  onClick={() => setSearchOpen(false)}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
-              </form>
-            ) : (
+            {!searchOpen && (
               <Button
                 type="button"
                 variant="ghost"
@@ -764,6 +661,104 @@ function BrandHeaderContent({
           </div>
         </div>
       </header>
+      {searchOpen && (
+        <form
+          onSubmit={submitProductSearch}
+          className="fixed inset-x-0 top-16 z-[60] flex w-full items-center gap-2 border-b border-border/70 bg-background/95 p-3 shadow-xl backdrop-blur-xl sm:px-6 lg:px-8"
+          role="search"
+        >
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setSearchOpen(false);
+              }}
+              placeholder="Buscar productos"
+              aria-label="Buscar productos"
+              className="h-10 w-full pl-8"
+            />
+            {normalizedSearchQuery.length > 0 && (
+              <div className="absolute left-0 top-[calc(100%+0.5rem)] z-60 w-full overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl">
+                {normalizedSearchQuery.length < 2 ? (
+                  <p className="px-4 py-3 text-sm text-muted-foreground">
+                    Escribí al menos 2 caracteres para buscar.
+                  </p>
+                ) : isWaitingForSuggestions || isFetchingSuggestions ? (
+                  <p
+                    className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground"
+                    role="status"
+                  >
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                    Cargando búsqueda…
+                  </p>
+                ) : searchSuggestionsFailed ? (
+                  <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
+                    No se pudo cargar la búsqueda. Presioná Enter para ver resultados.
+                  </p>
+                ) : searchSuggestions.length ? (
+                  <ul
+                    role="listbox"
+                    aria-label="Productos coincidentes"
+                    className="max-h-80 overflow-y-auto py-1"
+                  >
+                    {searchSuggestions.map((product) => {
+                      const productBrand = brandList.find((entry) => entry.slug === product.brand);
+                      return (
+                        <li key={product.id} role="option" aria-selected={false}>
+                          <button
+                            type="button"
+                            className="flex w-full items-start justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                            onClick={() => openSearchSuggestion(product)}
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-medium">
+                                {product.name}
+                              </span>
+                              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                                {[product.variantName, productBrand?.shortName ?? product.brand]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </span>
+                            <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
+                              {product.priceCurrency === "USD" ? "US$ " : "$ "}
+                              {new Intl.NumberFormat("es-AR", {
+                                maximumFractionDigits: 0,
+                              }).format(product.price)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
+                    No encontramos coincidencias. Presioná Enter para buscar en todo el catálogo.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+          <Button type="submit" size="icon" className="size-10 shrink-0" aria-label="Buscar">
+            <Search className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-10 shrink-0 rounded-xl"
+            title="Cerrar búsqueda"
+            aria-label="Cerrar búsqueda"
+            onClick={() => setSearchOpen(false)}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        </form>
+      )}
       <ConfirmDialog
         open={logoutOpen}
         onOpenChange={setLogoutOpen}

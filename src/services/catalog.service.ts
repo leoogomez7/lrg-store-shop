@@ -312,7 +312,12 @@ export const catalogQueries = {
         const imageRows = await getCatalogProductCardImages({
           data: { productIds: normalizedIds },
         });
-        return Object.fromEntries(imageRows.map(({ id, image }) => [id, image]));
+        return Object.fromEntries(
+          imageRows.map(({ id, image, fallbackImage }) => [
+            id,
+            { image, ...(fallbackImage ? { fallbackImage } : {}) },
+          ]),
+        );
       },
     });
   },

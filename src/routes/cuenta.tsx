@@ -2659,9 +2659,7 @@ function AccountPageContent({
                         readOnly={Boolean(synced)}
                         className={synced ? "h-10 bg-muted/40" : "h-10 bg-background/40"}
                         placeholder={
-                          label === "Referencias"
-                            ? "Referencias del domicilio."
-                            : undefined
+                          label === "Referencias" ? "Referencias del domicilio." : undefined
                         }
                       />
                     </label>
@@ -2858,8 +2856,17 @@ function AccountPageContent({
             <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {favoriteProducts.map((product, index) => {
                 const parentId = product.parentId ?? product.id.split("::")[0]!;
-                const image = favoriteImages[parentId];
-                const favoriteProduct = image ? { ...product, image, images: [image] } : product;
+                const cardImage = favoriteImages[parentId];
+                const favoriteProduct = cardImage
+                  ? {
+                      ...product,
+                      image: cardImage.image,
+                      images: [
+                        cardImage.image,
+                        ...(cardImage.fallbackImage ? [cardImage.fallbackImage] : []),
+                      ],
+                    }
+                  : product;
                 return (
                   <ProductCard
                     key={product.id}

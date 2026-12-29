@@ -289,7 +289,12 @@ function CartPage() {
                           <ProductVisual
                             seed={item.id}
                             label={item.name}
-                            image={item.image ?? cartCardImages[item.id.split("::")[0] ?? ""]}
+                            image={
+                              item.image ?? cartCardImages[item.id.split("::")[0] ?? ""]?.image
+                            }
+                            fallbackImage={
+                              cartCardImages[item.id.split("::")[0] ?? ""]?.fallbackImage
+                            }
                             className="size-24 rounded-xl"
                           />
                         </ProductPageLink>

@@ -116,6 +116,7 @@ export function ProductCard({
             seed={product.id}
             label={product.name}
             image={product.images?.[0]}
+            fallbackImage={product.images?.[1]}
             priority={index < 4}
             className="aspect-3/2"
           />

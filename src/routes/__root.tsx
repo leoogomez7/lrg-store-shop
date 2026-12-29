@@ -6,6 +6,7 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import {
   Component,
@@ -26,6 +27,7 @@ import { canonicalUrl } from "../lib/seo";
 import { CartProvider } from "../store/cart";
 import { Toaster } from "../components/ui/sonner";
 import { Badge } from "../components/ui/badge";
+import { ProductCatalogLoadingScreen } from "../components/common/product-visual";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +45,7 @@ import {
 import {
   applyAdminSettings,
   brandList,
+  getBrand,
   getBrandContactPresentation,
   getStoreShopContact,
   refreshBrandData,
@@ -147,24 +150,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 function DelayedNavigationLoading() {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setVisible(true), 2500);
-    return () => window.clearTimeout(timeout);
-  }, []);
-
-  if (!visible) return null;
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <LoaderCircle className="mx-auto size-8 animate-spin text-primary" aria-hidden="true" />
-        <h1 className="mt-4 text-xl font-semibold tracking-tight text-foreground">Cargando...</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Estamos preparando la página para vos.</p>
-      </div>
-    </div>
-  );
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const brand = getBrand(pathname.split("/").filter(Boolean)[0] ?? "");
+  return <ProductCatalogLoadingScreen loaded={0} total={0} brandSlug={brand?.slug} />;
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

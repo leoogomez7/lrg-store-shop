@@ -18,7 +18,6 @@ import {
 
 const patterns = ["grid", "rings", "waves"] as const;
 const croppedImageCache = new Map<string, string | null>();
-let hasDisplayedProductLoadingScreen = false;
 const ProductImageLoadContext = createContext<{
   markReady: (id: string) => void;
   loadEagerly: boolean;
@@ -86,35 +85,69 @@ export function ProgressiveProductImage({
   image,
   label,
   className,
+  loadKey,
 }: {
   thumbnail?: string;
   image?: string;
   label: string;
   className?: string;
+  loadKey?: string;
 }) {
   const preview = thumbnail || image;
+  const loadContext = useContext(ProductImageLoadContext);
+  const markReady = loadContext?.markReady;
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [fullImageLoaded, setFullImageLoaded] = useState(false);
-
-  useEffect(() => {
-    setFullImageLoaded(false);
-  }, [image, preview]);
+  const [fullImageFailed, setFullImageFailed] = useState(false);
 
   if (!preview) return null;
 
+  const fullImageUnavailable = !image || image === preview || fullImageFailed;
+  const allImagesFailed = previewFailed && fullImageUnavailable;
+
   return (
     <div className={cn("relative size-full overflow-hidden", className)}>
-      <img src={preview} alt={label} decoding="async" className="size-full object-contain" />
+      {!previewLoaded && !fullImageLoaded && !allImagesFailed && <ProductImageLoader />}
+      <img
+        src={preview}
+        alt={label}
+        decoding="async"
+        onLoad={() => {
+          setPreviewLoaded(true);
+          if (fullImageUnavailable) markReady?.(loadKey ?? "");
+        }}
+        onError={() => {
+          setPreviewFailed(true);
+          if (fullImageUnavailable || fullImageFailed) markReady?.(loadKey ?? "");
+        }}
+        className={`size-full object-contain transition-opacity duration-200 ${
+          previewLoaded && !previewFailed ? "opacity-100" : "opacity-0"
+        }`}
+      />
       {image && image !== preview && (
         <img
           src={image}
           alt=""
           aria-hidden="true"
           decoding="async"
-          onLoad={() => setFullImageLoaded(true)}
+          onLoad={() => {
+            setFullImageLoaded(true);
+            markReady?.(loadKey ?? "");
+          }}
+          onError={() => {
+            setFullImageFailed(true);
+            if (previewLoaded) markReady?.(loadKey ?? "");
+          }}
           className={`absolute inset-0 size-full object-contain transition-opacity duration-200 ${
             fullImageLoaded ? "opacity-100" : "opacity-0"
           }`}
         />
+      )}
+      {allImagesFailed && (
+        <div className="absolute inset-0 grid place-items-center bg-surface-2">
+          <span className="text-xs text-muted-foreground">Imagen no disponible</span>
+        </div>
       )}
     </div>
   );
@@ -142,7 +175,7 @@ function ProductImageLoader() {
   );
 }
 
-function ProductCatalogLoadingScreen({
+export function ProductCatalogLoadingScreen({
   loaded,
   total,
   brandSlug,
@@ -184,19 +217,23 @@ function ProductCatalogLoadingScreen({
         <p className="mt-3 text-sm text-muted-foreground">
           Preparando productos, gaming y fragancias
         </p>
-        <div
-          className="catalog-image-loading-progress mt-7"
-          role="progressbar"
-          aria-label="Imágenes del catálogo cargadas"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={loaded}
-        >
-          <span style={{ width: `${progress}%` }} />
-        </div>
-        <p className="mt-3 text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-          {loaded} / {total} imágenes listas
-        </p>
+        {total > 0 && (
+          <>
+            <div
+              className="catalog-image-loading-progress mt-7"
+              role="progressbar"
+              aria-label="Imágenes del catálogo cargadas"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={loaded}
+            >
+              <span style={{ width: `${progress}%` }} />
+            </div>
+            <p className="mt-3 text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+              {loaded} / {total} imágenes listas
+            </p>
+          </>
+        )}
       </div>
       <p className="catalog-image-loading-tagline">
         GAMING&nbsp;&nbsp;|&nbsp;&nbsp;PERFUMERÍA&nbsp;&nbsp;|&nbsp;&nbsp;DISEÑO WEB
@@ -218,9 +255,7 @@ export function ProductImageLoadBoundary({
 }) {
   const trackedImageIds = Array.from(new Set(imageIds));
   const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
-  const [showLoadingScreen, setShowLoadingScreen] = useState(
-    () => !hasDisplayedProductLoadingScreen,
-  );
+  const [showLoadingScreen, setShowLoadingScreen] = useState(true);
   const startedAt = useRef(Date.now());
   const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
   const markReady = useCallback(
@@ -240,10 +275,6 @@ export function ProductImageLoadBoundary({
     () => ({ markReady, loadEagerly: showLoadingScreen }),
     [markReady, showLoadingScreen],
   );
-
-  useEffect(() => {
-    if (showLoadingScreen) hasDisplayedProductLoadingScreen = true;
-  }, [showLoadingScreen]);
 
   useEffect(() => {
     if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
@@ -279,15 +310,18 @@ export function ProductImageLoadBoundary({
 
 function ProductPhoto({
   src,
+  fallbackSrc,
   label,
   priority,
   loadKey,
 }: {
   src: string;
+  fallbackSrc?: string;
   label: string;
   priority: boolean;
   loadKey: string;
 }) {
+  const [activeSrc, setActiveSrc] = useState(src);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -300,9 +334,14 @@ function ProductPhoto({
   }, [loadKey, markReady]);
 
   const handleImageError = useCallback(() => {
+    if (fallbackSrc && activeSrc !== fallbackSrc) {
+      setActiveSrc(fallbackSrc);
+      setLoaded(false);
+      return;
+    }
     setFailed(true);
     markReady?.(loadKey);
-  }, [loadKey, markReady]);
+  }, [activeSrc, fallbackSrc, loadKey, markReady]);
 
   useEffect(() => {
     const imageElement = imageRef.current;
@@ -312,7 +351,7 @@ function ProductPhoto({
     } else {
       handleImageError();
     }
-  }, [handleImageError, handleImageReady, src]);
+  }, [activeSrc, handleImageError, handleImageReady]);
 
   if (failed) {
     return (
@@ -327,7 +366,7 @@ function ProductPhoto({
       {!loaded && <ProductImageLoader />}
       <img
         ref={imageRef}
-        src={src}
+        src={activeSrc}
         alt={label}
         loading={loadContext?.loadEagerly || priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
@@ -350,12 +389,14 @@ export function ProductVisual({
   seed,
   label,
   image,
+  fallbackImage,
   className,
   priority = false,
 }: {
   seed: string;
   label: string;
   image?: string;
+  fallbackImage?: string;
   className?: string;
   priority?: boolean;
 }) {
@@ -368,7 +409,14 @@ export function ProductVisual({
       aria-hidden="true"
     >
       {image ? (
-        <ProductPhoto key={image} src={image} label={label} priority={priority} loadKey={seed} />
+        <ProductPhoto
+          key={`${image}:${fallbackImage ?? ""}`}
+          src={image}
+          fallbackSrc={fallbackImage}
+          label={label}
+          priority={priority}
+          loadKey={seed}
+        />
       ) : (
         <>
           <div
