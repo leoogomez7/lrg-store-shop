@@ -275,22 +275,16 @@ export function CartProvider({
     [reservationOwnerId],
   );
 
-  const setQuantity = useCallback(
-    (id: string, quantity: number) => {
-      dispatch({ type: "quantity", id, quantity });
-    },
-    [],
-  );
+  const setQuantity = useCallback((id: string, quantity: number) => {
+    dispatch({ type: "quantity", id, quantity });
+  }, []);
 
-  const clear = useCallback(
-    () => {
-      dispatch({ type: "clear" });
-      if (reservationOwnerId) {
-        void releaseCartStockReservations({ data: { ownerId: reservationOwnerId } });
-      }
-    },
-    [reservationOwnerId],
-  );
+  const clear = useCallback(() => {
+    dispatch({ type: "clear" });
+    if (reservationOwnerId) {
+      void releaseCartStockReservations({ data: { ownerId: reservationOwnerId } });
+    }
+  }, [reservationOwnerId]);
 
   const clearBrand = useCallback(
     (brand: BrandSlug) => {

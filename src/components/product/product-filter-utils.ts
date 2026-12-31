@@ -76,14 +76,15 @@ export const sortLabels: Record<SortOption, string> = {
 };
 
 function slugifyCategoryName(value: string): string {
-  return value
-    .trim()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    || "categoria";
+  return (
+    value
+      .trim()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "categoria"
+  );
 }
 
 function ensureUniqueCategoryKeys(categories: BrandCategory[]): BrandCategory[] {
@@ -179,7 +180,8 @@ export function filterCategoriesByProducts(
         .map(normalizeCategoryValue),
     ),
   );
-  const matches = (...values: string[]) => values.some((value) => productValues.has(normalizeCategoryValue(value)));
+  const matches = (...values: string[]) =>
+    values.some((value) => productValues.has(normalizeCategoryValue(value)));
 
   const filterSubcategories = (items: BrandSubcategory[]): BrandSubcategory[] =>
     items.flatMap((item) => {
@@ -245,9 +247,6 @@ export function getCategoryFilterValues(
   categories.forEach((category) => collect(category.slug, category.name, category.subcategories));
 
   return new Set(
-    selectedSlugs.flatMap((slug) => [
-      ...aliases(slug),
-      ...(descendants.get(slug) ?? []),
-    ]),
+    selectedSlugs.flatMap((slug) => [...aliases(slug), ...(descendants.get(slug) ?? [])]),
   );
 }

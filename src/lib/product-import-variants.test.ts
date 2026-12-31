@@ -73,10 +73,9 @@ describe("import products as variants", () => {
     );
 
     expect(result).toHaveLength(2);
-    expect(result.find((item) => item.id === existing.id)?.variants?.map((variant) => variant.name)).toEqual([
-      "Primaria",
-      "Secundaria",
-    ]);
+    expect(
+      result.find((item) => item.id === existing.id)?.variants?.map((variant) => variant.name),
+    ).toEqual(["Primaria", "Secundaria"]);
     expect(result.find((item) => item.id === "independent")?.name).toBe("Otro producto");
   });
 
@@ -181,7 +180,9 @@ describe("import products as variants", () => {
 
   it("skips an existing variant when replacement is declined", () => {
     const existing = product({
-      variants: [{ id: "primary", name: "Primaria", price: 14_000, description: "Keep", stock: 10 }],
+      variants: [
+        { id: "primary", name: "Primaria", price: 14_000, description: "Keep", stock: 10 },
+      ],
     });
     const imported = product({ id: "imported", price: 8_000 });
 

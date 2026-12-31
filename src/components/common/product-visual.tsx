@@ -5,7 +5,10 @@ import webDeveloperLogo from "@/assets/logo-web-developer.png";
 import type { BrandSlug } from "@/config/brands/types";
 import { cn } from "@/lib/utils";
 import { cropImageDataUrl } from "@/lib/image-processing";
-import { isCatalogImageWarmupComplete } from "@/lib/catalog-image-warmup";
+import {
+  isCatalogImageSourceReady,
+  isCatalogImageWarmupComplete,
+} from "@/lib/catalog-image-warmup";
 import {
   createContext,
   useCallback,
@@ -42,42 +45,43 @@ export function CroppedProductImage({
   label: string;
   className?: string;
 }) {
-  const [processedImage, setProcessedImage] = useState<string | null>(() =>
-    croppedImageCache.has(image) ? (croppedImageCache.get(image) ?? image) : null,
+  const [processedImage, setProcessedImage] = useState<{ source: string; value: string } | null>(
+    () => {
+      if (!croppedImageCache.has(image)) return null;
+      return { source: image, value: croppedImageCache.get(image) ?? image };
+    },
   );
-  const [isProcessing, setIsProcessing] = useState(() => !croppedImageCache.has(image));
+  const displayedImage = processedImage?.source === image ? processedImage.value : image;
 
   useEffect(() => {
     if (croppedImageCache.has(image)) {
-      setProcessedImage(croppedImageCache.get(image) ?? image);
-      setIsProcessing(false);
+      setProcessedImage({ source: image, value: croppedImageCache.get(image) ?? image });
       return;
     }
 
     let cancelled = false;
-    cropImageDataUrl(image).then((result) => {
-      const croppedResult = result === image ? null : result;
-      croppedImageCache.set(image, croppedResult);
-      if (!cancelled) {
-        setProcessedImage(result);
-        setIsProcessing(false);
-      }
-    });
+    void cropImageDataUrl(image)
+      .then((result) => {
+        const croppedResult = result === image ? null : result;
+        croppedImageCache.set(image, croppedResult);
+        if (!cancelled) setProcessedImage({ source: image, value: result });
+      })
+      .catch((error: unknown) => {
+        croppedImageCache.set(image, null);
+        if (!cancelled) setProcessedImage({ source: image, value: image });
+        console.warn("No se pudo ajustar el encuadre; se mantiene la imagen original.", error);
+      });
     return () => {
       cancelled = true;
     };
   }, [image]);
 
-  return isProcessing ? (
-    <div
-      className={cn("size-full animate-pulse bg-surface-2", className)}
-      aria-label={`Cargando imagen de ${label}`}
-    />
-  ) : (
+  return (
     <img
-      src={processedImage ?? image}
+      src={displayedImage}
       alt={label}
       className={cn("size-full object-contain", className)}
+      decoding="async"
     />
   );
 }
@@ -98,20 +102,37 @@ export function ProgressiveProductImage({
   const preview = thumbnail || image;
   const loadContext = useContext(ProductImageLoadContext);
   const markReady = loadContext?.markReady;
-  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [previewLoaded, setPreviewLoaded] = useState(() => isCatalogImageSourceReady(preview));
   const [previewFailed, setPreviewFailed] = useState(false);
-  const [fullImageLoaded, setFullImageLoaded] = useState(false);
+  const [fullImageLoaded, setFullImageLoaded] = useState(() => isCatalogImageSourceReady(image));
   const [fullImageFailed, setFullImageFailed] = useState(false);
-
-  if (!preview) return null;
+  const previewRef = useRef<HTMLImageElement>(null);
+  const fullImageRef = useRef<HTMLImageElement>(null);
 
   const fullImageUnavailable = !image || image === preview || fullImageFailed;
   const allImagesFailed = previewFailed && fullImageUnavailable;
+
+  useEffect(() => {
+    const previewElement = previewRef.current;
+    if (previewElement?.complete && previewElement.naturalWidth > 0) {
+      setPreviewLoaded(true);
+      if (fullImageUnavailable) markReady?.(loadKey ?? "");
+    }
+
+    const fullImageElement = fullImageRef.current;
+    if (fullImageElement?.complete && fullImageElement.naturalWidth > 0) {
+      setFullImageLoaded(true);
+      markReady?.(loadKey ?? "");
+    }
+  }, [fullImageUnavailable, image, loadKey, markReady, preview]);
+
+  if (!preview) return null;
 
   return (
     <div className={cn("relative size-full overflow-hidden", className)}>
       {!previewLoaded && !fullImageLoaded && !allImagesFailed && <ProductImageLoader />}
       <img
+        ref={previewRef}
         src={preview}
         alt={label}
         decoding="async"
@@ -129,6 +150,7 @@ export function ProgressiveProductImage({
       />
       {image && image !== preview && (
         <img
+          ref={fullImageRef}
           src={image}
           alt=""
           aria-hidden="true"
@@ -291,17 +313,22 @@ export function ProductCatalogStatusScreen({ brandSlug }: { brandSlug?: BrandSlu
 export function ProductImageLoadBoundary({
   imageIds,
   isPreparingImages = false,
+  waitForImages = false,
   brandSlug,
   children,
 }: {
   imageIds: string[];
   isPreparingImages?: boolean;
+  waitForImages?: boolean;
   brandSlug?: BrandSlug;
   children: ReactNode;
 }) {
   const trackedImageIds = Array.from(new Set(imageIds));
   const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
-  const [showLoadingScreen, setShowLoadingScreen] = useState(() => !isCatalogImageWarmupComplete());
+  const [showLoadingScreen, setShowLoadingScreen] = useState(
+    () => waitForImages || !isCatalogImageWarmupComplete(),
+  );
+  const shouldShowLoadingScreen = showLoadingScreen || isPreparingImages;
   const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
   const markReady = useCallback(
     (id: string) => {
@@ -317,30 +344,33 @@ export function ProductImageLoadBoundary({
   );
 
   const contextValue = useMemo(
-    () => ({ markReady, loadEagerly: showLoadingScreen }),
-    [markReady, showLoadingScreen],
+    () => ({ markReady, loadEagerly: shouldShowLoadingScreen }),
+    [markReady, shouldShowLoadingScreen],
   );
 
   useEffect(() => {
+    if (isPreparingImages) {
+      setShowLoadingScreen(true);
+      return;
+    }
     if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
-    if (isPreparingImages) return;
     const timeout = window.setTimeout(() => setShowLoadingScreen(false), 0);
     return () => window.clearTimeout(timeout);
   }, [isPreparingImages, loadedCount, showLoadingScreen, trackedImageIds.length]);
 
   useEffect(() => {
-    if (!showLoadingScreen) return;
+    if (!shouldShowLoadingScreen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [showLoadingScreen]);
+  }, [shouldShowLoadingScreen]);
 
   return (
     <ProductImageLoadContext.Provider value={contextValue}>
       {children}
-      {showLoadingScreen && (
+      {shouldShowLoadingScreen && (
         <ProductCatalogLoadingScreen
           loaded={loadedCount}
           total={trackedImageIds.length}
@@ -365,7 +395,7 @@ function ProductPhoto({
   loadKey: string;
 }) {
   const [activeSrc, setActiveSrc] = useState(src);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(() => isCatalogImageSourceReady(src));
   const [failed, setFailed] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
   const loadContext = useContext(ProductImageLoadContext);

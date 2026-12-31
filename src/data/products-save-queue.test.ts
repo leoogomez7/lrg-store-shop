@@ -12,37 +12,41 @@ test("queued saves preserve the snapshot at the time of each save", async () => 
     return true;
   });
 
-  const firstProducts = [{
-    id: "1",
-    name: "GTA VI - PS5",
-    slug: "gta-vi-ps5",
-    brand: "arcade",
-    category: "consolas",
-    price: 0,
-    stock: 0,
-    rating: 0,
-    reviews: 0,
-    short: "",
-    description: "",
-    features: [],
-    createdAt: "2026-01-01",
-  } satisfies Product];
+  const firstProducts = [
+    {
+      id: "1",
+      name: "GTA VI - PS5",
+      slug: "gta-vi-ps5",
+      brand: "arcade",
+      category: "consolas",
+      price: 0,
+      stock: 0,
+      rating: 0,
+      reviews: 0,
+      short: "",
+      description: "",
+      features: [],
+      createdAt: "2026-01-01",
+    } satisfies Product,
+  ];
 
-  const secondProducts = [{
-    id: "1",
-    name: "Cyberpunk 2077",
-    slug: "cyberpunk-2077",
-    brand: "arcade",
-    category: "consolas",
-    price: 0,
-    stock: 0,
-    rating: 0,
-    reviews: 0,
-    short: "",
-    description: "",
-    features: [],
-    createdAt: "2026-01-01",
-  } satisfies Product];
+  const secondProducts = [
+    {
+      id: "1",
+      name: "Cyberpunk 2077",
+      slug: "cyberpunk-2077",
+      brand: "arcade",
+      category: "consolas",
+      price: 0,
+      stock: 0,
+      rating: 0,
+      reviews: 0,
+      short: "",
+      description: "",
+      features: [],
+      createdAt: "2026-01-01",
+    } satisfies Product,
+  ];
 
   const firstProduct = firstProducts[0]!;
   const firstSave = saveQueue(firstProducts);
@@ -59,19 +63,25 @@ test("queued saves rethrow persistence failures so the UI can surface the error"
     throw new Error("persist failed");
   });
 
-  await assert.rejects(() => saveQueue([{ 
-    id: "1",
-    name: "Product",
-    slug: "product",
-    brand: "arcade",
-    category: "consolas",
-    price: 0,
-    stock: 0,
-    rating: 0,
-    reviews: 0,
-    short: "",
-    description: "",
-    features: [],
-    createdAt: "2026-01-01",
-  } satisfies Product]), /persist failed/);
+  await assert.rejects(
+    () =>
+      saveQueue([
+        {
+          id: "1",
+          name: "Product",
+          slug: "product",
+          brand: "arcade",
+          category: "consolas",
+          price: 0,
+          stock: 0,
+          rating: 0,
+          reviews: 0,
+          short: "",
+          description: "",
+          features: [],
+          createdAt: "2026-01-01",
+        } satisfies Product,
+      ]),
+    /persist failed/,
+  );
 });

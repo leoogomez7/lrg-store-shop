@@ -16,5 +16,7 @@ export function areEquivalentProductSelectionKeys(a: string, b: string) {
 }
 
 export function removeSelectionFromQueue(queue: string[], currentSelectionKey: string) {
-  return queue.filter((selectionKey) => !areEquivalentProductSelectionKeys(selectionKey, currentSelectionKey));
+  return queue.filter(
+    (selectionKey) => !areEquivalentProductSelectionKeys(selectionKey, currentSelectionKey),
+  );
 }

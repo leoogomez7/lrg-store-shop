@@ -10,15 +10,15 @@ describe("AI perfume notes response parsing", () => {
             parts: [
               {
                 text: JSON.stringify({
-                matched: true,
-                title: "Lattafa His Confession",
-                reason: "Coincide el nombre y la marca.",
-                notes: {
-                  top: ["canela", "lavanda"],
-                  heart: ["iris"],
-                  base: ["vainilla", "ámbar"],
-                },
-              }),
+                  matched: true,
+                  title: "Lattafa His Confession",
+                  reason: "Coincide el nombre y la marca.",
+                  notes: {
+                    top: ["canela", "lavanda"],
+                    heart: ["iris"],
+                    base: ["vainilla", "ámbar"],
+                  },
+                }),
               },
             ],
           },

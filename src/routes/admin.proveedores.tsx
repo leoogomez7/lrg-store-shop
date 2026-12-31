@@ -887,7 +887,8 @@ function AdminSuppliers() {
       closeSupplierEditor();
       return;
     }
-    const nextRow = filteredRows.find((row) => row.key === nextKey) ?? rows.find((row) => row.key === nextKey);
+    const nextRow =
+      filteredRows.find((row) => row.key === nextKey) ?? rows.find((row) => row.key === nextKey);
     if (!nextRow) {
       closeSupplierEditor();
       return;
@@ -1814,7 +1815,8 @@ function AdminSuppliers() {
                               const next = shouldSelect
                                 ? [...new Set([...current, ...visibleSupplierKeys])]
                                 : current.filter((key) => !visibleSupplierKeys.includes(key));
-                              if (next.length === 0) hasScrolledOnSupplierSelectionRef.current = false;
+                              if (next.length === 0)
+                                hasScrolledOnSupplierSelectionRef.current = false;
                               setSelectionMode(next.length > 0);
                               return next;
                             });
@@ -2109,9 +2111,7 @@ function AdminSuppliers() {
           </DialogHeader>
           <div className="min-h-0 space-y-1 overflow-y-auto overscroll-y-contain max-md:pr-1">
             {expandedSupplierProducts.slice(0, 9).map((product) => {
-              const matchingProduct = products.find(
-                (candidate) => candidate.name === product.name,
-              );
+              const matchingProduct = products.find((candidate) => candidate.name === product.name);
               const matchingVariant = matchingProduct?.variants?.find(
                 (candidate) => candidate.name === product.variantName,
               );

@@ -7,7 +7,11 @@ export type ImportedVariantChoice = {
 };
 
 export function normalizeImportedVariantName(name: string) {
-  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .trim();
 }
 
 export function buildImportedProductsWithVariants(
@@ -66,7 +70,10 @@ export function buildImportedProductsWithVariants(
     const variantName = choice.variantName.trim();
     if (!variantName) throw new Error(`Ingresá el nombre de la variante de «${imported.name}».`);
 
-    const updatedParent = parents.get(parent.id) ?? { ...parent, variants: [...(parent.variants ?? [])] };
+    const updatedParent = parents.get(parent.id) ?? {
+      ...parent,
+      variants: [...(parent.variants ?? [])],
+    };
     const normalizedVariantName = normalizeImportedVariantName(variantName);
     const existingVariantIndex = (updatedParent.variants ?? []).findIndex(
       (variant) => normalizeImportedVariantName(variant.name) === normalizedVariantName,
@@ -74,7 +81,9 @@ export function buildImportedProductsWithVariants(
     const existingVariant = updatedParent.variants?.[existingVariantIndex];
     if (existingVariant && choice.existingVariantAction === "skip") continue;
     if (existingVariant && choice.existingVariantAction !== "replace") {
-      throw new Error(`El producto «${parent.name}» ya tiene una variante llamada «${variantName}».`);
+      throw new Error(
+        `El producto «${parent.name}» ya tiene una variante llamada «${variantName}».`,
+      );
     }
 
     const variantData: Omit<ProductVariant, "id" | "name"> = {

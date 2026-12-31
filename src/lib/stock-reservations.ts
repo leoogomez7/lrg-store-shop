@@ -1,13 +1,7 @@
 export const STOCK_RESERVATION_TTL_MS = 5 * 60 * 1000;
 
 export type ReservationState =
-  | "reserved"
-  | "waiting"
-  | "available"
-  | "expired"
-  | "sold"
-  | "unavailable"
-  | "unlimited";
+  "reserved" | "waiting" | "available" | "expired" | "sold" | "unavailable" | "unlimited";
 
 export type ReservationRecord = {
   ownerId: string;
@@ -110,10 +104,7 @@ export function countReservationBuyersAhead({
 }) {
   const activeBuyerCount = new Set(
     records
-      .filter(
-        (record) =>
-          record.ownerId !== ownerId && new Date(record.expiresAt).getTime() > now,
-      )
+      .filter((record) => record.ownerId !== ownerId && new Date(record.expiresAt).getTime() > now)
       .map((record) => record.ownerId),
   ).size;
   const queuedBuyersAhead = Math.max(0, (queuePosition ?? 1) - 1);

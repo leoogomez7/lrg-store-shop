@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  areEquivalentProductSelectionKeys,
-  removeSelectionFromQueue,
-} from "./product-selection";
+import { areEquivalentProductSelectionKeys, removeSelectionFromQueue } from "./product-selection";
 
 describe("product selection matching", () => {
   it("treats a product selection and a variant selection for the same product as equivalent", () => {

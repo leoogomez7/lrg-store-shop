@@ -334,24 +334,28 @@ function AdminBackups() {
       },
     })),
     ...(dateFrom
-      ? [{
-          key: "date-from",
-          label: `Desde ${dateFrom}`,
-          onRemove: () => {
-            setDateFrom("");
-            setPage(0);
+      ? [
+          {
+            key: "date-from",
+            label: `Desde ${dateFrom}`,
+            onRemove: () => {
+              setDateFrom("");
+              setPage(0);
+            },
           },
-        }]
+        ]
       : []),
     ...(dateTo
-      ? [{
-          key: "date-to",
-          label: `Hasta ${dateTo}`,
-          onRemove: () => {
-            setDateTo("");
-            setPage(0);
+      ? [
+          {
+            key: "date-to",
+            label: `Hasta ${dateTo}`,
+            onRemove: () => {
+              setDateTo("");
+              setPage(0);
+            },
           },
-        }]
+        ]
       : []),
   ];
   const goToBackupPage = (nextPage: number) => {
@@ -649,10 +653,7 @@ function AdminBackups() {
                       className="w-full cursor-pointer text-left"
                       aria-label={`${selectedBackupIds.includes(backup.id) ? "Deseleccionar" : "Seleccionar"} copia ${formatDate(backup.createdAt)}`}
                       onClick={() =>
-                        toggleBackupSelection(
-                          backup.id,
-                          !selectedBackupIds.includes(backup.id),
-                        )
+                        toggleBackupSelection(backup.id, !selectedBackupIds.includes(backup.id))
                       }
                     >
                       {formatDate(backup.createdAt)}

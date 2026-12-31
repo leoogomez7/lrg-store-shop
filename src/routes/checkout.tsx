@@ -71,9 +71,13 @@ function CheckoutPage() {
     canProceedToCheckout,
   } = useCart();
   const paymentReturn =
-    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("payment");
+    typeof window === "undefined"
+      ? null
+      : new URLSearchParams(window.location.search).get("payment");
   const paymentIntentId =
-    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("intent");
+    typeof window === "undefined"
+      ? null
+      : new URLSearchParams(window.location.search).get("intent");
   const blockedReservation =
     hydrated && reservationOwnerId && paymentReturn !== "success"
       ? items.find((item) => {
@@ -121,7 +125,8 @@ function CheckoutPage() {
       .then(() => {
         if (!active) return;
         toast.info("Pago cancelado", {
-          description: "Se liberó tu prioridad de compra. Revisá el carrito para reservar de nuevo.",
+          description:
+            "Se liberó tu prioridad de compra. Revisá el carrito para reservar de nuevo.",
         });
         navigate({ to: "/carrito", replace: true });
       })
@@ -949,9 +954,7 @@ function CheckoutPage() {
                             readOnly={Boolean(synced)}
                             className={synced ? "h-10 bg-muted/40" : "h-10"}
                             placeholder={
-                              label === "Referencias"
-                                ? "Referencias del domicilio."
-                                : undefined
+                              label === "Referencias" ? "Referencias del domicilio." : undefined
                             }
                           />
                         </label>
@@ -1203,9 +1206,7 @@ function CheckoutPage() {
                 type="submit"
                 className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                 disabled={
-                  isConfirming ||
-                  !brandSettingsReady ||
-                  (!paymentApproved && !canProceedToCheckout)
+                  isConfirming || !brandSettingsReady || (!paymentApproved && !canProceedToCheckout)
                 }
               >
                 {isConfirming ? (

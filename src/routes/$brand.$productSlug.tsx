@@ -210,14 +210,18 @@ function ProductDetail() {
     catalogQueries.detailImages(brand.slug, detailLookupSlug),
   );
   const productImageOwnerId = product?.parentId ?? product?.id.split("::")[0] ?? "";
-  const { data: productCardImages = {} } = useQuery(
+  const { data: productCardImages = {}, isPending: isProductCardImagesPending } = useQuery(
     catalogQueries.cardImages(productImageOwnerId ? [productImageOwnerId] : []),
   );
-  const { data: related = [] } = useQuery(catalogQueries.related(brand.slug, detailLookupSlug));
+  const { data: related = [], isPending: isRelatedPending } = useQuery(
+    catalogQueries.related(brand.slug, detailLookupSlug),
+  );
   const relatedImageProductIds = Array.from(
     new Set(related.map((item) => item.parentId ?? item.id.split("::")[0]!)),
   );
-  const { data: relatedImages = {} } = useQuery(catalogQueries.cardImages(relatedImageProductIds));
+  const { data: relatedImages = {}, isPending: isRelatedImagesPending } = useQuery(
+    catalogQueries.cardImages(relatedImageProductIds),
+  );
   const { addProduct } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
@@ -231,6 +235,24 @@ function ProductDetail() {
   const productImages = loadedProductImages;
   const selectedImage = productImages[selectedImageIndex] ?? productImages[0] ?? "";
   const hasMultipleImages = productImages.length > 1;
+  const relatedProductsWithImages = related.map((item) => {
+    const parentId = item.parentId ?? item.id.split("::")[0]!;
+    const cardImage = relatedImages[parentId];
+    return cardImage
+      ? {
+          ...item,
+          image: cardImage.image,
+          images: [cardImage.image, ...(cardImage.fallbackImage ? [cardImage.fallbackImage] : [])],
+        }
+      : item;
+  });
+  const relatedImageIds = relatedProductsWithImages
+    .filter((item) => Boolean(item.images?.[0]))
+    .map((item) => item.id);
+  const isPreparingProductImages =
+    (Boolean(productImageOwnerId) && isProductCardImagesPending) ||
+    isRelatedPending ||
+    (relatedImageProductIds.length > 0 && isRelatedImagesPending);
 
   useEffect(() => {
     if (!imageViewerOpen) return;
@@ -380,7 +402,12 @@ function ProductDetail() {
   };
 
   return (
-    <ProductImageLoadBoundary imageIds={selectedImage ? [product.id] : []} brandSlug={brand.slug}>
+    <ProductImageLoadBoundary
+      imageIds={[...(selectedImage ? [product.id] : []), ...relatedImageIds]}
+      isPreparingImages={isPreparingProductImages}
+      waitForImages
+      brandSlug={brand.slug}
+    >
       <main className="mx-auto min-w-0 w-full max-w-7xl overflow-hidden px-4 pb-10 pt-20 sm:px-6">
         <div className="mb-4 flex items-center justify-start">
           <button
@@ -864,20 +891,8 @@ function ProductDetail() {
           <section className="mt-12">
             <SectionHeading eyebrow="También te puede gustar" title="Productos relacionados" />
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {related.map((item, index) => {
-                const parentId = item.parentId ?? item.id.split("::")[0]!;
-                const cardImage = relatedImages[parentId];
-                const relatedProduct = cardImage
-                  ? {
-                      ...item,
-                      image: cardImage.image,
-                      images: [
-                        cardImage.image,
-                        ...(cardImage.fallbackImage ? [cardImage.fallbackImage] : []),
-                      ],
-                    }
-                  : item;
-                return <ProductCard key={item.id} product={relatedProduct} index={index} />;
+              {relatedProductsWithImages.map((item, index) => {
+                return <ProductCard key={item.id} product={item} index={index} />;
               })}
             </div>
           </section>

@@ -8,7 +8,9 @@ describe("splitProductsIntoPayloadBatches", () => {
       { id: "second", image: "y".repeat(20) },
       { id: "third", image: "z".repeat(20) },
     ];
-    const batchSize = new TextEncoder().encode(JSON.stringify([products[0], products[1]])).byteLength;
+    const batchSize = new TextEncoder().encode(
+      JSON.stringify([products[0], products[1]]),
+    ).byteLength;
 
     const batches = splitProductsIntoPayloadBatches(products, batchSize);
 

@@ -9,7 +9,11 @@ import {
 } from "./stock-reservations";
 
 const now = Date.parse("2026-10-04T12:00:00.000Z");
-const lease = (ownerId: string, expiresInMs: number, overrides: Partial<ReservationRecord> = {}): ReservationRecord => ({
+const lease = (
+  ownerId: string,
+  expiresInMs: number,
+  overrides: Partial<ReservationRecord> = {},
+): ReservationRecord => ({
   ownerId,
   visitId: `${ownerId}-visit`,
   quantity: 1,
@@ -17,7 +21,12 @@ const lease = (ownerId: string, expiresInMs: number, overrides: Partial<Reservat
   ...overrides,
 });
 
-const assess = (ownerId: string, records: ReservationRecord[], stock = 1, visitId = `${ownerId}-visit`) =>
+const assess = (
+  ownerId: string,
+  records: ReservationRecord[],
+  stock = 1,
+  visitId = `${ownerId}-visit`,
+) =>
   assessStockReservation({
     stock,
     stockUnlimited: false,

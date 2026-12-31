@@ -251,7 +251,9 @@ function AdminConfiguration() {
         queryClient.setQueryData(["admin-settings"], settings);
       })
       .catch((error: unknown) => {
-        toast.error(error instanceof Error ? error.message : "No se pudieron guardar las categorías.");
+        toast.error(
+          error instanceof Error ? error.message : "No se pudieron guardar las categorías.",
+        );
       });
   };
 
@@ -393,9 +395,7 @@ function AdminConfiguration() {
     if (!trimmed || Number.isNaN(parsed) || parsed < 0) return false;
 
     if (applyFreeShippingToAll) {
-      return brandList.some(
-        (brand) => (brand.shipping?.freeShippingThreshold ?? 0) !== parsed,
-      );
+      return brandList.some((brand) => (brand.shipping?.freeShippingThreshold ?? 0) !== parsed);
     }
 
     return parsed !== freeShippingThreshold;

@@ -29,7 +29,7 @@ function collectCitedSources(value: unknown): PerfumeSource[] {
     if (!isRecord(candidate) || typeof candidate.url !== "string") return;
     try {
       const url = new URL(candidate.url);
-      if (!(["http:", "https:"].includes(url.protocol)) || isFragranticaUrl(url.toString())) return;
+      if (!["http:", "https:"].includes(url.protocol) || isFragranticaUrl(url.toString())) return;
       const normalizedUrl = url.toString();
       const title = typeof candidate.title === "string" ? candidate.title.trim() : "Fuente web";
       sources.set(normalizedUrl, { title: title || "Fuente web", url: normalizedUrl });
@@ -143,7 +143,10 @@ export function parsePerfumeNotesResponse(payload: unknown): PerfumeNotesImport 
 
   return {
     matched: parsed.matched,
-    title: typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim().slice(0, 160) : "Perfume encontrado",
+    title:
+      typeof parsed.title === "string" && parsed.title.trim()
+        ? parsed.title.trim().slice(0, 160)
+        : "Perfume encontrado",
     description,
     reason: typeof parsed.reason === "string" ? parsed.reason.trim().slice(0, 300) : "",
     sources,

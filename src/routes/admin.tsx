@@ -733,9 +733,7 @@ function getAdminNoticeCategoryLabel(product: {
   subcategory?: string;
   subcategoryPath?: string[];
 }) {
-  const category = brands[product.brand]?.categories.find(
-    (item) => item.slug === product.category,
-  );
+  const category = brands[product.brand]?.categories.find((item) => item.slug === product.category);
   const subcategoryPath =
     product.subcategoryPath ?? (product.subcategory ? [product.subcategory] : []);
   const subcategoryNames: string[] = [];
@@ -752,16 +750,16 @@ function getAdminNoticeCategoryLabel(product: {
 }
 
 function AdminEntryNotice() {
-function readSeenAdminNoticeIds(key: string) {
-  try {
-    const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
-    return new Set(
-      Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [],
-    );
-  } catch {
-    return new Set<string>();
+  function readSeenAdminNoticeIds(key: string) {
+    try {
+      const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+      return new Set(
+        Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [],
+      );
+    } catch {
+      return new Set<string>();
+    }
   }
-}
 
   const { data: products } = useSuspenseQuery(catalogQueries.allAdminSummaries());
   const { data: orders } = useSuspenseQuery(orderQueries.dashboard());
@@ -774,10 +772,7 @@ function readSeenAdminNoticeIds(key: string) {
     window.localStorage.setItem("lrg_admin_seen_order_ids", JSON.stringify([...seenOrders]));
     const seenLowStock = readSeenAdminNoticeIds("lrg_admin_seen_low_stock_ids");
     notice.lowStock.forEach((product) => seenLowStock.add(product.id));
-    window.localStorage.setItem(
-      "lrg_admin_seen_low_stock_ids",
-      JSON.stringify([...seenLowStock]),
-    );
+    window.localStorage.setItem("lrg_admin_seen_low_stock_ids", JSON.stringify([...seenLowStock]));
     setNotice(null);
   };
 
@@ -809,8 +804,7 @@ function readSeenAdminNoticeIds(key: string) {
             ],
       )
       .filter(
-        (product) =>
-          !product.stockUnlimited && product.stock <= 5 && !seenLowStock.has(product.id),
+        (product) => !product.stockUnlimited && product.stock <= 5 && !seenLowStock.has(product.id),
       )
       .sort((first, second) => first.stock - second.stock);
     const newOrders = orders
@@ -834,91 +828,91 @@ function readSeenAdminNoticeIds(key: string) {
   return (
     <Dialog open onOpenChange={(open) => !open && acknowledgeNotice()}>
       <DialogContent className="max-w-2xl gap-0 overflow-hidden border-border/70 bg-background/95 p-5 shadow-2xl sm:p-6">
-          <DialogHeader className="pr-8">
-            <div className="mb-3 flex items-center gap-3">
-              <div className="grid size-11 place-items-center rounded-full bg-primary/15 text-primary">
-                <AlertTriangle className="size-5" />
-              </div>
-              <div>
-                <DialogTitle>Resumen al ingresar</DialogTitle>
-                <DialogDescription>Hay novedades que requieren tu atención.</DialogDescription>
-              </div>
+        <DialogHeader className="pr-8">
+          <div className="mb-3 flex items-center gap-3">
+            <div className="grid size-11 place-items-center rounded-full bg-primary/15 text-primary">
+              <AlertTriangle className="size-5" />
             </div>
-          </DialogHeader>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <section className="rounded-xl border border-border/60 bg-surface/50 p-3.5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold">Stock bajo o agotado</h3>
-                <Badge variant="secondary">{notice.lowStock.length}</Badge>
-              </div>
-              {notice.lowStock.length > 0 ? (
-                <ul className="max-h-40 space-y-2 overflow-y-auto text-sm text-muted-foreground">
-                  {notice.lowStock.map((product) => (
-                    <li key={product.id} className="flex items-start justify-between gap-3">
-                      <span className="min-w-0 space-y-1">
-                        <span className="block font-medium text-foreground">{product.name}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {product.category}
-                        </span>
-                        {product.variantName ? (
-                          <Badge
-                            variant="outline"
-                            className="mt-0.5 border-primary/40 bg-primary/10 text-primary"
-                          >
-                            {product.variantName}
-                          </Badge>
-                        ) : null}
-                      </span>
-                      <Badge
-                        variant={product.stock === 0 ? "destructive" : "secondary"}
-                        className="min-w-14 shrink-0 justify-center whitespace-nowrap px-3"
-                      >
-                        {product.stock} u.
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">No hay productos con stock bajo.</p>
-              )}
-            </section>
-
-            <section className="rounded-xl border border-border/60 bg-surface/50 p-3.5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold">Compras recientes</h3>
-                <Badge variant="secondary">{notice.newOrders.length}</Badge>
-              </div>
-              {notice.newOrders.length > 0 ? (
-                <ul className="max-h-40 space-y-2 overflow-y-auto text-sm text-muted-foreground">
-                  {notice.newOrders.map((order) => (
-                    <li key={order.id} className="flex items-start justify-between gap-3">
-                      <span>
-                        <span className="block font-medium text-foreground">{order.customer}</span>
-                        <span className="text-xs">
-                          {order.id} · {formatDate(order.date)}
-                        </span>
-                      </span>
-                      <span className="whitespace-nowrap">
-                        ${order.total.toLocaleString("es-AR")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No hay compras nuevas desde el último ingreso.
-                </p>
-              )}
-            </section>
+            <div>
+              <DialogTitle>Resumen al ingresar</DialogTitle>
+              <DialogDescription>Hay novedades que requieren tu atención.</DialogDescription>
+            </div>
           </div>
+        </DialogHeader>
 
-          <DialogFooter className="mt-3">
-            <Button type="button" onClick={acknowledgeNotice}>
-              <Check className="size-4" />
-              Entendido
-            </Button>
-          </DialogFooter>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <section className="rounded-xl border border-border/60 bg-surface/50 p-3.5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold">Stock bajo o agotado</h3>
+              <Badge variant="secondary">{notice.lowStock.length}</Badge>
+            </div>
+            {notice.lowStock.length > 0 ? (
+              <ul className="max-h-40 space-y-2 overflow-y-auto text-sm text-muted-foreground">
+                {notice.lowStock.map((product) => (
+                  <li key={product.id} className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 space-y-1">
+                      <span className="block font-medium text-foreground">{product.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {product.category}
+                      </span>
+                      {product.variantName ? (
+                        <Badge
+                          variant="outline"
+                          className="mt-0.5 border-primary/40 bg-primary/10 text-primary"
+                        >
+                          {product.variantName}
+                        </Badge>
+                      ) : null}
+                    </span>
+                    <Badge
+                      variant={product.stock === 0 ? "destructive" : "secondary"}
+                      className="min-w-14 shrink-0 justify-center whitespace-nowrap px-3"
+                    >
+                      {product.stock} u.
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No hay productos con stock bajo.</p>
+            )}
+          </section>
+
+          <section className="rounded-xl border border-border/60 bg-surface/50 p-3.5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold">Compras recientes</h3>
+              <Badge variant="secondary">{notice.newOrders.length}</Badge>
+            </div>
+            {notice.newOrders.length > 0 ? (
+              <ul className="max-h-40 space-y-2 overflow-y-auto text-sm text-muted-foreground">
+                {notice.newOrders.map((order) => (
+                  <li key={order.id} className="flex items-start justify-between gap-3">
+                    <span>
+                      <span className="block font-medium text-foreground">{order.customer}</span>
+                      <span className="text-xs">
+                        {order.id} · {formatDate(order.date)}
+                      </span>
+                    </span>
+                    <span className="whitespace-nowrap">
+                      ${order.total.toLocaleString("es-AR")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No hay compras nuevas desde el último ingreso.
+              </p>
+            )}
+          </section>
+        </div>
+
+        <DialogFooter className="mt-3">
+          <Button type="button" onClick={acknowledgeNotice}>
+            <Check className="size-4" />
+            Entendido
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

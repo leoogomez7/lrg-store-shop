@@ -41,6 +41,7 @@ import {
 import { formatDate } from "../lib/format";
 import {
   completeCatalogImageWarmup,
+  isCatalogImageSourceReady,
   isCatalogImageWarmupComplete,
   preloadCatalogImageSources,
 } from "../lib/catalog-image-warmup";
@@ -257,12 +258,29 @@ function CatalogImageWarmup({ children }: { children: ReactNode }) {
         }
       }
 
-      const imageSources = Array.from(imagesByProduct.values()).flatMap(
-        ({ image, fallbackImage }) => (fallbackImage ? [image, fallbackImage] : [image]),
-      );
+      const imageEntries = Array.from(imagesByProduct.values());
+      const imageSources = imageEntries.map(({ image }) => image);
+      let primaryImageCount = 0;
       await preloadCatalogImageSources(imageSources, (loaded, total) => {
+        primaryImageCount = total;
         setProgress({ loaded, total });
       });
+
+      const fallbackSources = Array.from(
+        new Set(
+          imageEntries.flatMap(({ image, fallbackImage }) =>
+            !isCatalogImageSourceReady(image) && fallbackImage ? [fallbackImage] : [],
+          ),
+        ),
+      );
+      if (fallbackSources.length > 0) {
+        await preloadCatalogImageSources(fallbackSources, (loaded, total) => {
+          setProgress({
+            loaded: primaryImageCount + loaded,
+            total: primaryImageCount + total,
+          });
+        });
+      }
 
       completeCatalogImageWarmup();
       setIsReady(true);

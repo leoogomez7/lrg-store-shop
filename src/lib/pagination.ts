@@ -1,6 +1,9 @@
 export type PaginationItem = number | "ellipsis-left" | "ellipsis-right";
 
-export function getVisiblePaginationItems(currentPage: number, totalPages: number): PaginationItem[] {
+export function getVisiblePaginationItems(
+  currentPage: number,
+  totalPages: number,
+): PaginationItem[] {
   const safeCurrentPage = Math.min(Math.max(currentPage, 0), Math.max(totalPages - 1, 0));
 
   if (totalPages <= 7) {

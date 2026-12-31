@@ -284,8 +284,7 @@ export const getUserAddresses = createServerFn({ method: "GET" })
           typeof row["addressReferences"] === "string" ? row["addressReferences"] : undefined,
         city: typeof row["city"] === "string" ? row["city"] : undefined,
         street: typeof row["street"] === "string" ? row["street"] : undefined,
-        streetNumber:
-          typeof row["streetNumber"] === "string" ? row["streetNumber"] : undefined,
+        streetNumber: typeof row["streetNumber"] === "string" ? row["streetNumber"] : undefined,
         floor: typeof row["floor"] === "string" ? row["floor"] : undefined,
         apartment: typeof row["apartment"] === "string" ? row["apartment"] : undefined,
         province: typeof row["province"] === "string" ? row["province"] : undefined,

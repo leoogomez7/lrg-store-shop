@@ -1513,35 +1513,46 @@ function AdminOrders() {
     ...paymentMethodFilter.map((value) => ({
       key: `payment-method-${value}`,
       label: `Método de pago: ${value}`,
-      onRemove: () =>
-        setPaymentMethodFilter((current) => current.filter((item) => item !== value)),
+      onRemove: () => setPaymentMethodFilter((current) => current.filter((item) => item !== value)),
     })),
     ...(currencyFilter.length === 1
-      ? [{
-          key: `currency-${currencyFilter[0]}`,
-          label: currencyFilter[0] === "ARS" ? "$ (ARS)" : "USD (Dólar)",
-          onRemove: () => setCurrencyFilter(["ARS", "USD"]),
-        }]
+      ? [
+          {
+            key: `currency-${currencyFilter[0]}`,
+            label: currencyFilter[0] === "ARS" ? "$ (ARS)" : "USD (Dólar)",
+            onRemove: () => setCurrencyFilter(["ARS", "USD"]),
+          },
+        ]
       : []),
     ...(priceMin > 0
       ? [{ key: "price-min", label: `Precio desde ${priceMin}`, onRemove: () => setPriceMin(0) }]
       : []),
     ...(priceMax < priceLimit
-      ? [{
-          key: "price-max",
-          label: `Precio hasta ${priceMax}`,
-          onRemove: () => setPriceMax(priceLimit),
-        }]
+      ? [
+          {
+            key: "price-max",
+            label: `Precio hasta ${priceMax}`,
+            onRemove: () => setPriceMax(priceLimit),
+          },
+        ]
       : []),
     ...(quantityMin > 0
-      ? [{ key: "quantity-min", label: `Cantidad desde ${quantityMin}`, onRemove: () => setQuantityMin(0) }]
+      ? [
+          {
+            key: "quantity-min",
+            label: `Cantidad desde ${quantityMin}`,
+            onRemove: () => setQuantityMin(0),
+          },
+        ]
       : []),
     ...(quantityMax < quantityLimit
-      ? [{
-          key: "quantity-max",
-          label: `Cantidad hasta ${quantityMax}`,
-          onRemove: () => setQuantityMax(quantityLimit),
-        }]
+      ? [
+          {
+            key: "quantity-max",
+            label: `Cantidad hasta ${quantityMax}`,
+            onRemove: () => setQuantityMax(quantityLimit),
+          },
+        ]
       : []),
   ];
 
@@ -1998,11 +2009,7 @@ function AdminOrders() {
   }, []);
 
   const toggleOrderSelection = (orderId: string, checked: boolean) => {
-    scrollToTopOnFirstSelection(
-      selectedOrderIds.length,
-      checked,
-      hasScrolledOnOrderSelectionRef,
-    );
+    scrollToTopOnFirstSelection(selectedOrderIds.length, checked, hasScrolledOnOrderSelectionRef);
     setSelectedOrderIds((current) => {
       const next = checked
         ? current.includes(orderId)
@@ -2746,10 +2753,7 @@ function AdminOrders() {
                             aria-label={`${selectedOrderIds.includes(order.id) ? "Deseleccionar" : "Seleccionar"} pedido ${order.id}`}
                             onClick={(event) => {
                               event.stopPropagation();
-                              toggleOrderSelection(
-                                order.id,
-                                !selectedOrderIds.includes(order.id),
-                              );
+                              toggleOrderSelection(order.id, !selectedOrderIds.includes(order.id));
                             }}
                           >
                             <div className="flex min-w-0 flex-col items-center gap-1">
@@ -4373,101 +4377,99 @@ function AdminOrders() {
           />
 
           <DialogFooter className="flex-wrap items-center justify-between gap-2 max-md:sticky max-md:bottom-0 max-md:z-20 max-md:w-full max-md:shrink-0 max-md:border-t max-md:border-border/60 max-md:bg-background/95 max-md:pt-2 max-md:pb-[env(safe-area-inset-bottom)]">
-              {!isCreatingOrder && bulkOrderEditQueue.length > 1 ? (
-                <div className="mr-auto flex shrink-0 gap-2 max-md:order-first max-md:w-full max-md:justify-start">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigateBulkEditOrder(-1)}
-                    disabled={bulkOrderEditPosition === 0}
-                  >
-                    <ArrowLeft className="size-4" /> Anterior
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigateBulkEditOrder(1)}
-                    disabled={bulkOrderEditPosition >= bulkOrderEditQueue.length - 1}
-                  >
-                    Siguiente <ArrowRight className="size-4" />
-                  </Button>
-                </div>
-              ) : null}
-              <div className="ml-auto flex flex-wrap gap-2 max-md:ml-auto max-md:w-full max-md:grid max-md:grid-cols-2">
-                {!isCreatingOrder ? (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={isSavingOrder}
-                    onClick={() => {
-                      if (!orderForm) return;
-                      const orderToDelete = editableOrders.find(
-                        (order) => order.id === orderForm.id,
-                      );
-                      if (!orderToDelete) return;
-                      setConfirmState({
-                        open: true,
-                        title: `¿Eliminar pedido ${orderToDelete.id}?`,
-                        description: "Esta acción enviará el pedido a la papelera.",
-                        confirmLabel: "Eliminar",
-                        onConfirm: () => {
-                          handleDeleteOrder(orderToDelete);
-                          closeOrderEditor();
-                        },
-                      });
-                    }}
-                    className="gap-2 max-md:col-span-2 max-md:row-start-1 max-md:w-full"
-                  >
-                    <Trash2 className="size-4" /> Eliminar
-                  </Button>
-                ) : null}
+            {!isCreatingOrder && bulkOrderEditQueue.length > 1 ? (
+              <div className="mr-auto flex shrink-0 gap-2 max-md:order-first max-md:w-full max-md:justify-start">
                 <Button
-                  variant="secondary"
-                  onClick={closeOrderEditor}
-                  disabled={isSavingOrder}
-                  className={cn(
-                    "rounded-md border border-transparent bg-secondary text-secondary-foreground shadow-none hover:bg-secondary/80 hover:text-secondary-foreground hover:shadow-none max-md:w-full",
-                    !isCreatingOrder
-                      ? bulkOrderEditQueue.length > 1
-                        ? "max-md:col-start-1 max-md:row-start-2"
-                        : "max-md:col-start-1 max-md:row-start-2"
-                      : "max-md:col-start-1 max-md:row-start-1",
-                  )}
-                  style={{ boxShadow: "none" }}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigateBulkEditOrder(-1)}
+                  disabled={bulkOrderEditPosition === 0}
                 >
-                  <X className="h-4 w-4 mr-2" /> Cancelar
+                  <ArrowLeft className="size-4" /> Anterior
                 </Button>
-                {!isCreatingOrder && isBulkOrderEditSession && bulkOrderEditQueue.length > 0 ? (
-                  <Button
-                    type="button"
-                    variant="default"
-                    onClick={skipBulkEditOrder}
-                    disabled={isSavingOrder}
-                    className="bg-emerald-600 text-white hover:bg-emerald-700 max-md:col-start-2 max-md:row-start-2 max-md:w-full"
-                  >
-                    Saltar <ArrowRight className="ml-2 size-4" />
-                  </Button>
-                ) : null}
                 <Button
-                  variant="default"
-                  onClick={handleSaveOrder}
-                  disabled={!hasOrderChanges || !isOrderFormValid || isSavingOrder}
-                  className={cn(
-                    "rounded-md border border-transparent bg-primary text-primary-foreground shadow-none hover:bg-primary/90 hover:text-primary-foreground hover:shadow-none disabled:opacity-50 max-md:w-full",
-                    !isCreatingOrder && isBulkOrderEditSession && bulkOrderEditQueue.length > 0
-                      ? "max-md:col-span-2 max-md:row-start-3"
-                      : !isCreatingOrder
-                        ? "max-md:col-start-2 max-md:row-start-2"
-                        : "max-md:col-start-2 max-md:row-start-1",
-                  )}
-                  style={{ boxShadow: "none" }}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigateBulkEditOrder(1)}
+                  disabled={bulkOrderEditPosition >= bulkOrderEditQueue.length - 1}
                 >
-                  <Save className="h-4 w-4 mr-2" />{" "}
-                  {isSavingOrder ? "Guardando..." : "Guardar pedido"}
+                  Siguiente <ArrowRight className="size-4" />
                 </Button>
               </div>
+            ) : null}
+            <div className="ml-auto flex flex-wrap gap-2 max-md:ml-auto max-md:w-full max-md:grid max-md:grid-cols-2">
+              {!isCreatingOrder ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={isSavingOrder}
+                  onClick={() => {
+                    if (!orderForm) return;
+                    const orderToDelete = editableOrders.find((order) => order.id === orderForm.id);
+                    if (!orderToDelete) return;
+                    setConfirmState({
+                      open: true,
+                      title: `¿Eliminar pedido ${orderToDelete.id}?`,
+                      description: "Esta acción enviará el pedido a la papelera.",
+                      confirmLabel: "Eliminar",
+                      onConfirm: () => {
+                        handleDeleteOrder(orderToDelete);
+                        closeOrderEditor();
+                      },
+                    });
+                  }}
+                  className="gap-2 max-md:col-span-2 max-md:row-start-1 max-md:w-full"
+                >
+                  <Trash2 className="size-4" /> Eliminar
+                </Button>
+              ) : null}
+              <Button
+                variant="secondary"
+                onClick={closeOrderEditor}
+                disabled={isSavingOrder}
+                className={cn(
+                  "rounded-md border border-transparent bg-secondary text-secondary-foreground shadow-none hover:bg-secondary/80 hover:text-secondary-foreground hover:shadow-none max-md:w-full",
+                  !isCreatingOrder
+                    ? bulkOrderEditQueue.length > 1
+                      ? "max-md:col-start-1 max-md:row-start-2"
+                      : "max-md:col-start-1 max-md:row-start-2"
+                    : "max-md:col-start-1 max-md:row-start-1",
+                )}
+                style={{ boxShadow: "none" }}
+              >
+                <X className="h-4 w-4 mr-2" /> Cancelar
+              </Button>
+              {!isCreatingOrder && isBulkOrderEditSession && bulkOrderEditQueue.length > 0 ? (
+                <Button
+                  type="button"
+                  variant="default"
+                  onClick={skipBulkEditOrder}
+                  disabled={isSavingOrder}
+                  className="bg-emerald-600 text-white hover:bg-emerald-700 max-md:col-start-2 max-md:row-start-2 max-md:w-full"
+                >
+                  Saltar <ArrowRight className="ml-2 size-4" />
+                </Button>
+              ) : null}
+              <Button
+                variant="default"
+                onClick={handleSaveOrder}
+                disabled={!hasOrderChanges || !isOrderFormValid || isSavingOrder}
+                className={cn(
+                  "rounded-md border border-transparent bg-primary text-primary-foreground shadow-none hover:bg-primary/90 hover:text-primary-foreground hover:shadow-none disabled:opacity-50 max-md:w-full",
+                  !isCreatingOrder && isBulkOrderEditSession && bulkOrderEditQueue.length > 0
+                    ? "max-md:col-span-2 max-md:row-start-3"
+                    : !isCreatingOrder
+                      ? "max-md:col-start-2 max-md:row-start-2"
+                      : "max-md:col-start-2 max-md:row-start-1",
+                )}
+                style={{ boxShadow: "none" }}
+              >
+                <Save className="h-4 w-4 mr-2" />{" "}
+                {isSavingOrder ? "Guardando..." : "Guardar pedido"}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

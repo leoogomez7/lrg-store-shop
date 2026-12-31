@@ -69,9 +69,9 @@ describe("catalog visibility", () => {
       }),
     ]);
 
-    expect(
-      findCatalogProductSummary(summaries, "ea-sport-fc-27-ps4", "primario")?.parentId,
-    ).toBe("current-product");
+    expect(findCatalogProductSummary(summaries, "ea-sport-fc-27-ps4", "primario")?.parentId).toBe(
+      "current-product",
+    );
     expect(findCatalogProductSummary(summaries, "ea-sport-fc-27-ps4", "deluxe")).toBeUndefined();
   });
 

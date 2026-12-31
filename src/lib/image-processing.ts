@@ -34,13 +34,14 @@ function getBackgroundMode(data: Uint8ClampedArray, width: number, height: numbe
 }
 
 function cropUniformBorders(source: HTMLImageElement) {
+  const scale = Math.min(1, 512 / Math.max(source.naturalWidth, source.naturalHeight));
   const canvas = document.createElement("canvas");
-  canvas.width = source.naturalWidth;
-  canvas.height = source.naturalHeight;
+  canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
   const context = canvas.getContext("2d");
   if (!context || !canvas.width || !canvas.height) return null;
 
-  context.drawImage(source, 0, 0);
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
   let pixels: Uint8ClampedArray;
   try {
     pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -106,12 +107,34 @@ function cropUniformBorders(source: HTMLImageElement) {
   const cropHeight = bottom - top + 1;
   if (cropWidth === canvas.width && cropHeight === canvas.height) return null;
 
+  const sourceLeft = Math.floor((left / canvas.width) * source.naturalWidth);
+  const sourceTop = Math.floor((top / canvas.height) * source.naturalHeight);
+  const sourceRight = Math.min(
+    source.naturalWidth,
+    Math.ceil(((right + 1) / canvas.width) * source.naturalWidth),
+  );
+  const sourceBottom = Math.min(
+    source.naturalHeight,
+    Math.ceil(((bottom + 1) / canvas.height) * source.naturalHeight),
+  );
+  const sourceWidth = sourceRight - sourceLeft;
+  const sourceHeight = sourceBottom - sourceTop;
   const croppedCanvas = document.createElement("canvas");
-  croppedCanvas.width = cropWidth;
-  croppedCanvas.height = cropHeight;
+  croppedCanvas.width = sourceWidth;
+  croppedCanvas.height = sourceHeight;
   croppedCanvas
     .getContext("2d")
-    ?.drawImage(canvas, left, top, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+    ?.drawImage(
+      source,
+      sourceLeft,
+      sourceTop,
+      sourceWidth,
+      sourceHeight,
+      0,
+      0,
+      sourceWidth,
+      sourceHeight,
+    );
   return croppedCanvas.toDataURL("image/png");
 }
 
@@ -234,12 +257,18 @@ export async function composeHeaderAboveImageDataUrl(headerImage: string, produc
       const image = new Image();
       if (!sourceUrl.startsWith("data:")) image.crossOrigin = "anonymous";
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("No se pudo abrir una de las imágenes para componer."));
+      image.onerror = () =>
+        reject(new Error("No se pudo abrir una de las imágenes para componer."));
       image.src = sourceUrl;
     });
 
   const [header, product] = await Promise.all([loadImage(headerImage), loadImage(productImage)]);
-  if (!header.naturalWidth || !header.naturalHeight || !product.naturalWidth || !product.naturalHeight) {
+  if (
+    !header.naturalWidth ||
+    !header.naturalHeight ||
+    !product.naturalWidth ||
+    !product.naturalHeight
+  ) {
     throw new Error("Una imagen no tiene dimensiones válidas para componer.");
   }
 

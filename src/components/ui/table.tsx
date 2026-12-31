@@ -67,17 +67,20 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       });
     }, []);
 
-    const handleTrackPointer = React.useCallback((clientX: number) => {
-      const container = containerRef.current;
-      const track = scrollbarTrackRef.current;
-      if (!container || !track) return;
+    const handleTrackPointer = React.useCallback(
+      (clientX: number) => {
+        const container = containerRef.current;
+        const track = scrollbarTrackRef.current;
+        if (!container || !track) return;
 
-      const rect = track.getBoundingClientRect();
-      const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
-      const nextScrollLeft = ratio * scrollbarState.maxScrollLeft;
-      container.scrollTo({ left: nextScrollLeft, behavior: "auto" });
-      updateScrollbar();
-    }, [scrollbarState.maxScrollLeft, updateScrollbar]);
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
+        const nextScrollLeft = ratio * scrollbarState.maxScrollLeft;
+        container.scrollTo({ left: nextScrollLeft, behavior: "auto" });
+        updateScrollbar();
+      },
+      [scrollbarState.maxScrollLeft, updateScrollbar],
+    );
 
     React.useEffect(() => {
       const container = containerRef.current;
@@ -159,7 +162,9 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
             )}
             style={
               stickyHeader
-                ? ({ "--table-sticky-header-offset": `${stickyHeaderOffset}px` } as React.CSSProperties)
+                ? ({
+                    "--table-sticky-header-offset": `${stickyHeaderOffset}px`,
+                  } as React.CSSProperties)
                 : undefined
             }
             {...props}
@@ -167,60 +172,61 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         </div>
         {!hideScrollbar &&
           (scrollbarState.visible || (alwaysShowScrollbarOnDesktop && !hideScrollbarOnMobile)) && (
-          <div
-            className={cn(
-              "mt-2 flex w-full items-center gap-1 rounded-full border border-border/70 bg-background/95 p-1 shadow-[0_8px_18px_rgba(0,0,0,0.08)] backdrop-blur",
-              stickyScrollbar && "sticky bottom-0 z-20",
-              hideScrollbarOnMobile && "max-md:hidden",
-            )}
-            style={{ width: scrollbarState.width }}
-            aria-label="Controles de desplazamiento horizontal de la tabla"
-          >
-            <button
-              type="button"
-              className="grid size-7 shrink-0 place-items-center rounded-full border border-border/70 text-foreground transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
-              onClick={() => scrollByAmount(-1)}
-              aria-label="Desplazar tabla hacia la izquierda"
-              title="Desplazar hacia la izquierda"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
             <div
-              ref={scrollbarTrackRef}
-              className="relative h-2.5 min-w-0 flex-1 cursor-default touch-none select-none overflow-hidden rounded-full border border-border/60 bg-muted/80"
-              onPointerDown={(event) => {
-                handleTrackPointer(event.clientX);
-
-                const handleMove = (moveEvent: PointerEvent) => handleTrackPointer(moveEvent.clientX);
-                const handleUp = () => {
-                  window.removeEventListener("pointermove", handleMove);
-                  window.removeEventListener("pointerup", handleUp);
-                };
-
-                window.addEventListener("pointermove", handleMove);
-                window.addEventListener("pointerup", handleUp);
-              }}
-              aria-label="Barra de desplazamiento horizontal de la tabla"
+              className={cn(
+                "mt-2 flex w-full items-center gap-1 rounded-full border border-border/70 bg-background/95 p-1 shadow-[0_8px_18px_rgba(0,0,0,0.08)] backdrop-blur",
+                stickyScrollbar && "sticky bottom-0 z-20",
+                hideScrollbarOnMobile && "max-md:hidden",
+              )}
+              style={{ width: scrollbarState.width }}
+              aria-label="Controles de desplazamiento horizontal de la tabla"
             >
+              <button
+                type="button"
+                className="grid size-7 shrink-0 place-items-center rounded-full border border-border/70 text-foreground transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => scrollByAmount(-1)}
+                aria-label="Desplazar tabla hacia la izquierda"
+                title="Desplazar hacia la izquierda"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
               <div
-                className="absolute inset-y-0 rounded-full bg-foreground/40 transition-[left,width] duration-150"
-                style={{
-                  width: `${Math.max(thumbWidth, 18)}%`,
-                  left: `${thumbLeft}%`,
+                ref={scrollbarTrackRef}
+                className="relative h-2.5 min-w-0 flex-1 cursor-default touch-none select-none overflow-hidden rounded-full border border-border/60 bg-muted/80"
+                onPointerDown={(event) => {
+                  handleTrackPointer(event.clientX);
+
+                  const handleMove = (moveEvent: PointerEvent) =>
+                    handleTrackPointer(moveEvent.clientX);
+                  const handleUp = () => {
+                    window.removeEventListener("pointermove", handleMove);
+                    window.removeEventListener("pointerup", handleUp);
+                  };
+
+                  window.addEventListener("pointermove", handleMove);
+                  window.addEventListener("pointerup", handleUp);
                 }}
-              />
+                aria-label="Barra de desplazamiento horizontal de la tabla"
+              >
+                <div
+                  className="absolute inset-y-0 rounded-full bg-foreground/40 transition-[left,width] duration-150"
+                  style={{
+                    width: `${Math.max(thumbWidth, 18)}%`,
+                    left: `${thumbLeft}%`,
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                className="grid size-7 shrink-0 place-items-center rounded-full border border-border/70 text-foreground transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => scrollByAmount(1)}
+                aria-label="Desplazar tabla hacia la derecha"
+                title="Desplazar hacia la derecha"
+              >
+                <ChevronRight className="size-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              className="grid size-7 shrink-0 place-items-center rounded-full border border-border/70 text-foreground transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
-              onClick={() => scrollByAmount(1)}
-              aria-label="Desplazar tabla hacia la derecha"
-              title="Desplazar hacia la derecha"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-        )}
+          )}
       </>
     );
   },
