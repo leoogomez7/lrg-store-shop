@@ -670,6 +670,8 @@ function BrandHeaderContent({
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="product-search"
+              name="query"
               ref={searchInputRef}
               type="search"
               value={searchQuery}

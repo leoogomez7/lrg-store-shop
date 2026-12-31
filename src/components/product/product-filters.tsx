@@ -600,6 +600,8 @@ export function ProductFilters({
               <label className="flex shrink-0 items-center gap-2">
                 <span>Desde {priceCurrencyLabel}</span>
                 <Input
+                  id="catalog-price-min"
+                  name="minPrice"
                   aria-label={`Precio mínimo en ${priceCurrencyLabel}`}
                   type="number"
                   min={0}
@@ -616,6 +618,8 @@ export function ProductFilters({
               <label className="flex shrink-0 items-center justify-end gap-2">
                 <span>Hasta {priceCurrencyLabel}</span>
                 <Input
+                  id="catalog-price-max"
+                  name="maxPrice"
                   aria-label={`Precio máximo en ${priceCurrencyLabel}`}
                   type="number"
                   min={0}

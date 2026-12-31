@@ -482,6 +482,9 @@ function CatalogPage() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <div className="text-sm text-muted-foreground">Mostrar</div>
             <Input
+              id="brand-catalog-page-size"
+              name="pageSize"
+              aria-label="Cantidad de productos por página"
               type="number"
               min={1}
               max={1000}
