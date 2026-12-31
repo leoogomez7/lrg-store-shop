@@ -1,9 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { buildPublicProductPath, getPublicProductNameSlug } from "./product-slug";
+import {
+  buildProductPublicSlug,
+  buildPublicProductPath,
+  getProductIdentityFromPublicSlug,
+  getPublicProductNameSlug,
+} from "./product-slug";
 
 describe("public product paths", () => {
   it("uses only the normalized product name for its URL segment", () => {
     expect(getPublicProductNameSlug("EA Sports FC 27")).toBe("ea-sports-fc-27");
+  });
+
+  it("does not mistake a product name ending in digits for an encoded identity", () => {
+    expect(getProductIdentityFromPublicSlug("ea-sport-fc-27")).toBeNull();
+    expect(getProductIdentityFromPublicSlug("nintendo-switch-2")).toBeNull();
+  });
+
+  it("still recognizes generated internal product identities", () => {
+    const slug = buildProductPublicSlug({
+      name: "EA Sports FC 27",
+      id: "product-1790358417278",
+    });
+
+    expect(getProductIdentityFromPublicSlug(slug)).toBe("product-1790358417278");
   });
 
   it("uses readable product and variant names without generated IDs", () => {

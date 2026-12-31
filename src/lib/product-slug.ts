@@ -49,7 +49,12 @@ export function getProductIdentityFromPublicSlug(slug: string) {
     }
     if (encoded !== 1n) return null;
 
-    return new TextDecoder().decode(Uint8Array.from(bytes.reverse()));
+    const identity = new TextDecoder("utf-8", { fatal: true }).decode(
+      Uint8Array.from(bytes.reverse()),
+    );
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{4,}$/.test(identity)) return null;
+
+    return identity;
   } catch {
     return null;
   }
