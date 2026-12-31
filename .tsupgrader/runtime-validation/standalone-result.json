@@ -1,11 +1,13 @@
 {
   "planHash": "69f832ef1772aadab4f962ff59ed9db3f0a63227be7ece87cab31bf1d8de9100",
   "phase": "standalone",
-  "recordedAtUtc": "2026-12-31T14:05:50.9934754Z",
+  "recordedAtUtc": "2026-12-31T14:08:56.9203710Z",
   "retryCount": 1,
   "resetBaseline": false,
   "complete": false,
-  "runningStep": "initializing",
+  "runningStep": "setup[0]:npm",
+  "partialOutput": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n",
+  "cleanupCompleted": true,
   "result": {
     "setupSucceeded": false,
     "setupDurationMs": 0,
