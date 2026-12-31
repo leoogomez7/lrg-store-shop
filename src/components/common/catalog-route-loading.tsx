@@ -1,9 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { getBrand } from "@/config/brands";
-import {
-  isCatalogImageWarmupComplete,
-  ProductCatalogLoadingScreen,
-} from "@/components/common/product-visual";
+import { ProductCatalogLoadingScreen } from "@/components/common/product-visual";
+import { isCatalogImageWarmupComplete } from "@/lib/catalog-image-warmup";
 
 export function CatalogRouteLoading() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });

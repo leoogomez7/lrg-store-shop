@@ -28,12 +28,7 @@ import { canonicalUrl } from "../lib/seo";
 import { CartProvider } from "../store/cart";
 import { Toaster } from "../components/ui/sonner";
 import { Badge } from "../components/ui/badge";
-import {
-  completeCatalogImageWarmup,
-  isCatalogImageWarmupComplete,
-  preloadCatalogImageSources,
-  ProductCatalogLoadingScreen,
-} from "../components/common/product-visual";
+import { ProductCatalogLoadingScreen } from "../components/common/product-visual";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +38,11 @@ import {
 } from "../components/ui/dialog";
 import { formatDate } from "../lib/format";
 import {
+  completeCatalogImageWarmup,
+  isCatalogImageWarmupComplete,
+  preloadCatalogImageSources,
+} from "../lib/catalog-image-warmup";
+import {
   KINDE_LOGOUT_REDIRECT_URI,
   getKindeConfig,
   getKindeRedirectUri,
@@ -51,6 +51,7 @@ import {
 import {
   applyAdminSettings,
   brandList,
+  getBrand,
   getBrandContactPresentation,
   getStoreShopContact,
   refreshBrandData,
@@ -295,9 +296,9 @@ function CatalogImageWarmup({ children }: { children: ReactNode }) {
       const imagesByProduct = new Map<string, { image: string; fallbackImage?: string }>();
       for (let offset = 0; offset < imageGroups.length; offset += 4) {
         const groupResults = await Promise.all(
-          imageGroups.slice(offset, offset + 4).map((ids) =>
-            queryClient.fetchQuery(catalogQueries.cardImages(ids)),
-          ),
+          imageGroups
+            .slice(offset, offset + 4)
+            .map((ids) => queryClient.fetchQuery(catalogQueries.cardImages(ids))),
         );
         for (const result of groupResults) {
           for (const [id, image] of Object.entries(result)) {
@@ -306,8 +307,8 @@ function CatalogImageWarmup({ children }: { children: ReactNode }) {
         }
       }
 
-      const imageSources = Array.from(imagesByProduct.values()).flatMap(({ image, fallbackImage }) =>
-        fallbackImage ? [image, fallbackImage] : [image],
+      const imageSources = Array.from(imagesByProduct.values()).flatMap(
+        ({ image, fallbackImage }) => (fallbackImage ? [image, fallbackImage] : [image]),
       );
       await preloadCatalogImageSources(imageSources, (loaded, total) => {
         setProgress({ loaded, total });
@@ -317,9 +318,7 @@ function CatalogImageWarmup({ children }: { children: ReactNode }) {
       setIsReady(true);
     } catch (warmupError) {
       const loadError =
-        warmupError instanceof Error
-          ? warmupError
-          : new Error("No se pudo preparar el catálogo.");
+        warmupError instanceof Error ? warmupError : new Error("No se pudo preparar el catálogo.");
       console.error("No se pudo preparar el catálogo:", loadError);
       setError(loadError);
     }

@@ -5,6 +5,7 @@ import webDeveloperLogo from "@/assets/logo-web-developer.png";
 import type { BrandSlug } from "@/config/brands/types";
 import { cn } from "@/lib/utils";
 import { cropImageDataUrl } from "@/lib/image-processing";
+import { isCatalogImageWarmupComplete } from "@/lib/catalog-image-warmup";
 import {
   createContext,
   useCallback,
@@ -17,57 +18,10 @@ import {
 } from "react";
 
 const croppedImageCache = new Map<string, string | null>();
-let catalogImageWarmupComplete = false;
 const ProductImageLoadContext = createContext<{
   markReady: (id: string) => void;
   loadEagerly: boolean;
 } | null>(null);
-
-export function isCatalogImageWarmupComplete() {
-  return catalogImageWarmupComplete;
-}
-
-export function completeCatalogImageWarmup() {
-  catalogImageWarmupComplete = true;
-}
-
-const preloadedCatalogImages = new Map<string, Promise<void>>();
-
-export async function preloadCatalogImageSources(
-  sources: string[],
-  onProgress: (loaded: number, total: number) => void,
-) {
-  const uniqueSources = Array.from(new Set(sources.filter(Boolean)));
-  let loaded = 0;
-  onProgress(0, uniqueSources.length);
-
-  await Promise.all(
-    uniqueSources.map((source) => {
-      let preload = preloadedCatalogImages.get(source);
-      if (!preload) {
-        const image = new Image();
-        preload = new Promise<void>((resolve) => {
-          image.onload = () => resolve();
-          image.onerror = () => resolve();
-          image.src = source;
-          if (image.complete) resolve();
-        }).then(async () => {
-          try {
-            await image.decode();
-          } catch {
-            // The product image component displays its unavailable-image state on decode failure.
-          }
-        });
-        preloadedCatalogImages.set(source, preload);
-      }
-
-      return preload.then(() => {
-        loaded += 1;
-        onProgress(loaded, uniqueSources.length);
-      });
-    }),
-  );
-}
 
 export function CroppedProductImage({
   image,
@@ -293,9 +247,7 @@ export function ProductImageLoadBoundary({
 }) {
   const trackedImageIds = Array.from(new Set(imageIds));
   const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
-  const [showLoadingScreen, setShowLoadingScreen] = useState(
-    () => !isCatalogImageWarmupComplete(),
-  );
+  const [showLoadingScreen, setShowLoadingScreen] = useState(() => !isCatalogImageWarmupComplete());
   const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
   const markReady = useCallback(
     (id: string) => {
