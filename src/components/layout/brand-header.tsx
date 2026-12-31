@@ -187,7 +187,7 @@ function BrandHeaderContent({
 
   const openSearchSuggestion = (product: (typeof searchSuggestions)[number]) => {
     setSearchOpen(false);
-    const productSlug = normalizeProductSlugSegment(product.name) || "producto";
+    const productSlug = product.slug;
     const variantSlug = normalizeProductSlugSegment(product.variantName);
     if (variantSlug) {
       void navigate({
@@ -434,7 +434,7 @@ function BrandHeaderContent({
                             <div className="mb-1 min-w-0">
                               <ProductPageLink
                                 brand={item.brand}
-                                name={item.name}
+                                slug={item.slug}
                                 variantName={item.variantName}
                                 className="block truncate font-medium hover:text-primary"
                               >

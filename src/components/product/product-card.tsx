@@ -50,7 +50,7 @@ export function ProductCard({
     if (match) return `Entrega ${match[1]} días`;
     return undefined;
   })();
-  const productSlug = normalizeProductSlugSegment(product.name) || "producto";
+  const productSlug = product.slug;
   const variantSlug = normalizeProductSlugSegment(product.variantName);
   const preloadProductRoute = () => {
     if (variantSlug) {
@@ -121,7 +121,7 @@ export function ProductCard({
       <div className="relative">
         <ProductPageLink
           brand={product.brand}
-          name={product.name}
+          slug={product.slug}
           variantName={product.variantName}
           className="relative block cursor-pointer"
         >
@@ -177,7 +177,7 @@ export function ProductCard({
             <h3 className="font-display leading-snug font-semibold">
               <ProductPageLink
                 brand={product.brand}
-                name={product.name}
+                slug={product.slug}
                 variantName={product.variantName}
                 className="cursor-pointer transition-colors hover:text-primary"
               >

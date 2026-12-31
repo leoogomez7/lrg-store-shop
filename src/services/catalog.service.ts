@@ -2,9 +2,10 @@ import { queryOptions } from "@tanstack/react-query";
 import type { BrandSlug } from "@/config/brands";
 import { buildProductPublicSlug, type Product } from "@/data/products";
 import {
-  normalizeProductSlugSegment,
+  getProductIdentityFromPublicSlug,
   getProductRecordIdentityFromPublicSlug,
   getProductVariantIdentityFromPublicSlug,
+  normalizeProductSlugSegment,
 } from "@/lib/product-slug";
 import type { Order } from "@/data/orders";
 import { products } from "@/data/products";
@@ -27,6 +28,9 @@ import {
   upsertAdminOrder,
   completeReservedStockOrder,
 } from "@/server/persistence";
+
+type CatalogCardImage = { image: string; fallbackImage?: string };
+const CARD_IMAGE_STALE_TIME = 5 * 60 * 1000;
 
 async function loadAllAdminProducts(brand?: BrandSlug): Promise<Product[]> {
   const allProducts: Product[] = [];
@@ -163,6 +167,10 @@ export const catalogService = {
     variantSlug?: string,
     summaries?: Product[],
   ) => {
+    if (getProductIdentityFromPublicSlug(productSlug)) {
+      return getCatalogProductBySlug({ data: { brand, slug: productSlug } });
+    }
+
     const products = summaries ?? (await catalogService.listCatalogSummaries(brand));
     const match = findCatalogProductSummary(products, productSlug, variantSlug);
     return match ? getCatalogProductBySlug({ data: { brand, slug: match.slug } }) : null;
@@ -322,17 +330,40 @@ export const catalogQueries = {
     const normalizedIds = Array.from(new Set(productIds)).sort();
     return queryOptions({
       queryKey: ["products", "card-images", ...normalizedIds],
-      staleTime: 5 * 60 * 1000,
+      staleTime: CARD_IMAGE_STALE_TIME,
       enabled: normalizedIds.length > 0,
-      queryFn: async () => {
-        const imageRows = await getCatalogProductCardImages({
-          data: { productIds: normalizedIds },
+      queryFn: async ({ client }) => {
+        const perProductKey = (id: string) => ["products", "card-image", id] as const;
+        const missingIds = normalizedIds.filter((id) => {
+          const state = client.getQueryState<CatalogCardImage | null>(perProductKey(id));
+          return (
+            !state ||
+            state.data === undefined ||
+            state.isInvalidated ||
+            Date.now() - state.dataUpdatedAt >= CARD_IMAGE_STALE_TIME
+          );
         });
+
+        for (let offset = 0; offset < missingIds.length; offset += 40) {
+          const batchIds = missingIds.slice(offset, offset + 40);
+          const imageRows = await getCatalogProductCardImages({ data: { productIds: batchIds } });
+          const imagesById = new Map(
+            imageRows.map(({ id, image, fallbackImage }) => [
+              id,
+              { image, ...(fallbackImage ? { fallbackImage } : {}) } satisfies CatalogCardImage,
+            ]),
+          );
+
+          for (const id of batchIds) {
+            client.setQueryData(perProductKey(id), imagesById.get(id) ?? null);
+          }
+        }
+
         return Object.fromEntries(
-          imageRows.map(({ id, image, fallbackImage }) => [
-            id,
-            { image, ...(fallbackImage ? { fallbackImage } : {}) },
-          ]),
+          normalizedIds.flatMap((id) => {
+            const image = client.getQueryData<CatalogCardImage | null>(perProductKey(id));
+            return image ? [[id, image]] : [];
+          }),
         );
       },
     });

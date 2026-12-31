@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /carrito
+Disallow: /checkout
+Disallow: /cuenta
+Disallow: /login
+Disallow: /register
 
 Sitemap: https://lrg-store-shop.vercel.app/sitemap.xml

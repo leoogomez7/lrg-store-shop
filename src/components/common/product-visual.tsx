@@ -16,19 +16,57 @@ import {
   type ReactNode,
 } from "react";
 
-const patterns = ["grid", "rings", "waves"] as const;
 const croppedImageCache = new Map<string, string | null>();
+let catalogImageWarmupComplete = false;
 const ProductImageLoadContext = createContext<{
   markReady: (id: string) => void;
   loadEagerly: boolean;
 } | null>(null);
 
-function hash(value: string) {
-  let total = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    total = (total + value.charCodeAt(index) * (index + 7)) % 997;
-  }
-  return total;
+export function isCatalogImageWarmupComplete() {
+  return catalogImageWarmupComplete;
+}
+
+export function completeCatalogImageWarmup() {
+  catalogImageWarmupComplete = true;
+}
+
+const preloadedCatalogImages = new Map<string, Promise<void>>();
+
+export async function preloadCatalogImageSources(
+  sources: string[],
+  onProgress: (loaded: number, total: number) => void,
+) {
+  const uniqueSources = Array.from(new Set(sources.filter(Boolean)));
+  let loaded = 0;
+  onProgress(0, uniqueSources.length);
+
+  await Promise.all(
+    uniqueSources.map((source) => {
+      let preload = preloadedCatalogImages.get(source);
+      if (!preload) {
+        const image = new Image();
+        preload = new Promise<void>((resolve) => {
+          image.onload = () => resolve();
+          image.onerror = () => resolve();
+          image.src = source;
+          if (image.complete) resolve();
+        }).then(async () => {
+          try {
+            await image.decode();
+          } catch {
+            // The product image component displays its unavailable-image state on decode failure.
+          }
+        });
+        preloadedCatalogImages.set(source, preload);
+      }
+
+      return preload.then(() => {
+        loaded += 1;
+        onProgress(loaded, uniqueSources.length);
+      });
+    }),
+  );
 }
 
 export function CroppedProductImage({
@@ -255,7 +293,9 @@ export function ProductImageLoadBoundary({
 }) {
   const trackedImageIds = Array.from(new Set(imageIds));
   const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
-  const [showLoadingScreen, setShowLoadingScreen] = useState(true);
+  const [showLoadingScreen, setShowLoadingScreen] = useState(
+    () => !isCatalogImageWarmupComplete(),
+  );
   const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
   const markReady = useCallback(
     (id: string) => {
@@ -397,9 +437,6 @@ export function ProductVisual({
   className?: string;
   priority?: boolean;
 }) {
-  const value = hash(seed);
-  const pattern = patterns[value % patterns.length];
-  const angle = 90 + (value % 180);
   return (
     <div
       className={cn("relative overflow-hidden rounded-[inherit] bg-surface-2", className)}
@@ -415,45 +452,9 @@ export function ProductVisual({
           loadKey={seed}
         />
       ) : (
-        <>
-          <div
-            className="absolute inset-0 opacity-90"
-            style={{
-              backgroundImage: `linear-gradient(${angle}deg, var(--brand) 0%, var(--brand-2) 100%)`,
-            }}
-          />
-          <div className="absolute inset-0 mix-blend-soft-light opacity-70">
-            {pattern === "grid" && (
-              <div
-                className="size-full"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(to right, rgba(255,255,255,.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.28) 1px, transparent 1px)",
-                  backgroundSize: "26px 26px",
-                }}
-              />
-            )}
-            {pattern === "rings" && (
-              <div
-                className="size-full"
-                style={{
-                  backgroundImage:
-                    "repeating-radial-gradient(circle at 30% 110%, rgba(255,255,255,.32) 0 2px, transparent 2px 22px)",
-                }}
-              />
-            )}
-            {pattern === "waves" && (
-              <div
-                className="size-full"
-                style={{
-                  backgroundImage:
-                    "repeating-linear-gradient(115deg, rgba(255,255,255,.26) 0 2px, transparent 2px 18px)",
-                }}
-              />
-            )}
-          </div>
-          <div className="absolute inset-0 bg-linear-to-t from-background/80 via-background/10 to-transparent" />
-        </>
+        <div className="absolute inset-0 grid place-items-center bg-surface-2">
+          <span className="text-xs text-muted-foreground">Imagen no disponible</span>
+        </div>
       )}
     </div>
   );

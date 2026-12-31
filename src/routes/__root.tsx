@@ -6,10 +6,12 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import {
   Component,
   Suspense,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -26,7 +28,12 @@ import { canonicalUrl } from "../lib/seo";
 import { CartProvider } from "../store/cart";
 import { Toaster } from "../components/ui/sonner";
 import { Badge } from "../components/ui/badge";
-import { CatalogRouteLoading } from "../components/common/catalog-route-loading";
+import {
+  completeCatalogImageWarmup,
+  isCatalogImageWarmupComplete,
+  preloadCatalogImageSources,
+  ProductCatalogLoadingScreen,
+} from "../components/common/product-visual";
 import {
   Dialog,
   DialogContent,
@@ -259,6 +266,110 @@ function CatalogDataSync() {
   return null;
 }
 
+function CatalogImageWarmup({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [isReady, setIsReady] = useState(isCatalogImageWarmupComplete);
+  const [progress, setProgress] = useState({ loaded: 0, total: 0 });
+  const [error, setError] = useState<Error | null>(null);
+  const isCatalogRoute = (() => {
+    const [firstSegment] = pathname.split("/").filter(Boolean);
+    return pathname === "/" || pathname === "/productos" || Boolean(getBrand(firstSegment ?? ""));
+  })();
+  const brandSlug = getBrand(pathname.split("/").filter(Boolean)[0] ?? "")?.slug;
+
+  const warmCatalog = useCallback(async () => {
+    setError(null);
+    setIsReady(false);
+
+    try {
+      const products = await queryClient.ensureQueryData(catalogQueries.catalogSummaries());
+      const productIds = Array.from(
+        new Set(products.map((product) => product.parentId ?? product.id.split("::")[0]!)),
+      );
+      const imageGroups: string[][] = [];
+      for (let offset = 0; offset < productIds.length; offset += 40) {
+        imageGroups.push(productIds.slice(offset, offset + 40));
+      }
+
+      const imagesByProduct = new Map<string, { image: string; fallbackImage?: string }>();
+      for (let offset = 0; offset < imageGroups.length; offset += 4) {
+        const groupResults = await Promise.all(
+          imageGroups.slice(offset, offset + 4).map((ids) =>
+            queryClient.fetchQuery(catalogQueries.cardImages(ids)),
+          ),
+        );
+        for (const result of groupResults) {
+          for (const [id, image] of Object.entries(result)) {
+            imagesByProduct.set(id, image);
+          }
+        }
+      }
+
+      const imageSources = Array.from(imagesByProduct.values()).flatMap(({ image, fallbackImage }) =>
+        fallbackImage ? [image, fallbackImage] : [image],
+      );
+      await preloadCatalogImageSources(imageSources, (loaded, total) => {
+        setProgress({ loaded, total });
+      });
+
+      completeCatalogImageWarmup();
+      setIsReady(true);
+    } catch (warmupError) {
+      const loadError =
+        warmupError instanceof Error
+          ? warmupError
+          : new Error("No se pudo preparar el catálogo.");
+      console.error("No se pudo preparar el catálogo:", loadError);
+      setError(loadError);
+    }
+  }, [queryClient]);
+
+  useEffect(() => {
+    if (!isCatalogRoute) return;
+    if (isCatalogImageWarmupComplete()) {
+      setIsReady(true);
+      return;
+    }
+    void warmCatalog();
+  }, [isCatalogRoute, warmCatalog]);
+
+  if (isCatalogRoute && !isReady) {
+    if (error) {
+      return (
+        <div
+          className="fixed inset-0 z-[100] grid place-items-center bg-background px-6 text-center"
+          role="alert"
+        >
+          <div className="max-w-md">
+            <h1 className="text-xl font-semibold text-foreground">No se pudo cargar el catálogo</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Revisá tu conexión e intentá nuevamente.
+            </p>
+            <button
+              type="button"
+              className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+              onClick={() => void warmCatalog()}
+            >
+              Reintentar
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <ProductCatalogLoadingScreen
+        loaded={progress.loaded}
+        total={progress.total}
+        brandSlug={brandSlug}
+      />
+    );
+  }
+
+  return children;
+}
+
 type CustomerOrderStatusChange = {
   id: string;
   date: string;
@@ -452,10 +563,12 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <CatalogDataSync />
       <AuthenticatedCart>
-        <Suspense fallback={<DelayedNavigationLoading />}>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-        </Suspense>
+        <CatalogImageWarmup>
+          <Suspense fallback={<DelayedNavigationLoading />}>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+          </Suspense>
+        </CatalogImageWarmup>
         <Toaster position="top-right" />
       </AuthenticatedCart>
     </QueryClientProvider>
@@ -466,9 +579,11 @@ function RootComponent() {
       <QueryClientProvider client={queryClient}>
         <CatalogDataSync />
         <CartProvider>
-          <Suspense fallback={<DelayedNavigationLoading />}>
-            <Outlet />
-          </Suspense>
+          <CatalogImageWarmup>
+            <Suspense fallback={<DelayedNavigationLoading />}>
+              <Outlet />
+            </Suspense>
+          </CatalogImageWarmup>
           <Toaster position="top-right" />
         </CartProvider>
       </QueryClientProvider>
