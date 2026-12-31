@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Heart, ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useKindeAuth } from "@kinde-oss/kinde-auth-react";
@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProductVisual } from "@/components/common/product-visual";
 import { ProductPageLink } from "@/components/product/product-page-link";
+import { getCatalogOrigin } from "@/lib/catalog-origin";
 import { formatPrice } from "@/lib/format";
 import { normalizeProductSlugSegment } from "@/lib/product-slug";
 import { useCart } from "@/store/cart-context";
@@ -29,6 +30,12 @@ export function ProductCard({
   const { user } = useKindeAuth();
   const navigate = useNavigate();
   const router = useRouter();
+  const location = useRouterState({ select: (state) => state.location });
+  const catalogOrigin = getCatalogOrigin(
+    location.pathname,
+    product.brand,
+    location.state.catalogOrigin,
+  );
   const [isFavorite, setIsFavorite] = useState(false);
   const [favoriteOwner, setFavoriteOwner] = useState<string | null>(null);
   const outOfStock = !product.stockUnlimited && product.stock <= 0;
@@ -63,11 +70,13 @@ export function ProductCard({
       void navigate({
         to: "/$brand/$productSlug/$variantSlug",
         params: { brand: product.brand, productSlug, variantSlug },
+        state: (previous) => (catalogOrigin ? { ...previous, catalogOrigin } : previous),
       });
     } else {
       void navigate({
         to: "/$brand/$productSlug",
         params: { brand: product.brand, productSlug },
+        state: (previous) => (catalogOrigin ? { ...previous, catalogOrigin } : previous),
       });
     }
   };
@@ -91,7 +100,11 @@ export function ProductCard({
       aria-label={`Ver descripción de ${product.name}`}
       onPointerEnter={preloadProductRoute}
       onFocus={preloadProductRoute}
-      onClick={navigateToProduct}
+      onClick={(event) => {
+        if (event.defaultPrevented) return;
+        if (event.target instanceof Element && event.target.closest("a, button")) return;
+        navigateToProduct();
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();

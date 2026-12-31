@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import type { BrandSlug } from "@/config/brands";
+import { getCatalogOrigin } from "@/lib/catalog-origin";
 import { normalizeProductSlugSegment } from "@/lib/product-slug";
+
+declare module "@tanstack/history" {
+  interface HistoryState {
+    catalogOrigin?: import("@/lib/catalog-origin").CatalogOrigin;
+  }
+}
 
 export function ProductPageLink({
   brand,
@@ -18,6 +25,8 @@ export function ProductPageLink({
   children: ReactNode;
   ariaLabel?: string;
 }) {
+  const location = useRouterState({ select: (state) => state.location });
+  const catalogOrigin = getCatalogOrigin(location.pathname, brand, location.state.catalogOrigin);
   const productSlug = normalizeProductSlugSegment(name) || "producto";
   const variantSlug = normalizeProductSlugSegment(variantName);
 
@@ -26,6 +35,7 @@ export function ProductPageLink({
       <Link
         to="/$brand/$productSlug/$variantSlug"
         params={{ brand, productSlug, variantSlug }}
+        state={catalogOrigin ? (previous) => ({ ...previous, catalogOrigin }) : undefined}
         className={className}
         aria-label={ariaLabel}
       >
@@ -38,6 +48,7 @@ export function ProductPageLink({
     <Link
       to="/$brand/$productSlug"
       params={{ brand, productSlug }}
+      state={catalogOrigin ? (previous) => ({ ...previous, catalogOrigin }) : undefined}
       className={className}
       aria-label={ariaLabel}
     >

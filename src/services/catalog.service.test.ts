@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { Product } from "@/data/products";
 import { buildProductPublicSlug, productMatchesSearch } from "@/data/products";
 import { getProductIdentityFromPublicSlug } from "@/lib/product-slug";
-import { catalogService, expandCatalogProducts } from "./catalog.service";
+import {
+  catalogService,
+  expandCatalogProducts,
+  findCatalogProductSummary,
+} from "./catalog.service";
 
 const product = (overrides: Partial<Product> = {}): Product => ({
   id: "product-1",
@@ -49,6 +53,26 @@ describe("catalog visibility", () => {
     });
 
     expect(expandCatalogProducts([parent]).map((item) => item.variantId)).toEqual(["visible"]);
+  });
+
+  it("uses the variant slug to disambiguate duplicate product names", () => {
+    const summaries = expandCatalogProducts([
+      product({
+        id: "older-product",
+        name: "EA Sport FC 27 PS4",
+        variants: [{ id: "secondary", name: "Secundario", price: 100, description: "", stock: 1 }],
+      }),
+      product({
+        id: "current-product",
+        name: "EA Sport FC 27 PS4",
+        variants: [{ id: "primary", name: "Primario", price: 100, description: "", stock: 1 }],
+      }),
+    ]);
+
+    expect(
+      findCatalogProductSummary(summaries, "ea-sport-fc-27-ps4", "primario")?.parentId,
+    ).toBe("current-product");
+    expect(findCatalogProductSummary(summaries, "ea-sport-fc-27-ps4", "deluxe")).toBeUndefined();
   });
 
   it("keeps duplicated products with copied variant IDs on distinct public URLs", () => {

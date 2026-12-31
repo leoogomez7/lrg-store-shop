@@ -6983,23 +6983,25 @@ function ProductEditDialog({
   const canSave = isNewProduct || hasChanges;
   const modeTitle = isNewProduct ? "Nuevo producto" : "Editar producto";
   const safeBrandForForm = productForm.brand || "arcade";
-  const availableCategories = productForm.brand
-    ? brands[safeBrandForForm as BrandSlug].categories.map((category) => ({
-        ...category,
-        brandSlug: safeBrandForForm as BrandSlug,
-        brandName: brands[safeBrandForForm as BrandSlug].name,
-      }))
-    : brandList.flatMap((brand) =>
-        brand.categories.map((category) => ({
+  const formBrand = brands[safeBrandForForm as BrandSlug];
+  const availableCategories =
+    productForm.brand && formBrand
+      ? formBrand.categories.map((category) => ({
           ...category,
-          brandSlug: brand.slug,
-          brandName: brand.name,
-        })),
-      );
+          brandSlug: safeBrandForForm as BrandSlug,
+          brandName: formBrand.name,
+        }))
+      : brandList.flatMap((brand) =>
+          brand.categories.map((category) => ({
+            ...category,
+            brandSlug: brand.slug,
+            brandName: brand.name,
+          })),
+        );
   const selectedCategory = availableCategories.find(
     (category) => category.slug === productForm.category,
   );
-  const productSkuOptions = brands[safeBrandForForm as BrandSlug].productSkus ?? [];
+  const productSkuOptions = formBrand?.productSkus ?? [];
   const activeSkuCode = activeVariant?.code ?? productForm.code;
   const currentSkuIsConfigured = productSkuOptions.some((sku) => sku.code === activeSkuCode);
   const getFormSubcategoryOptions = (level: number) =>

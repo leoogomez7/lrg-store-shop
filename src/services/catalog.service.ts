@@ -107,6 +107,19 @@ export function expandCatalogProducts(productList: Product[]) {
   return expanded;
 }
 
+export function findCatalogProductSummary(
+  summaries: Product[],
+  productSlug: string,
+  variantSlug?: string,
+) {
+  return summaries.find(
+    (product) =>
+      !product.hidden &&
+      normalizeProductSlugSegment(product.name) === productSlug &&
+      (!variantSlug || normalizeProductSlugSegment(product.variantName) === variantSlug),
+  );
+}
+
 export const catalogService = {
   listCatalogSummaries: async (brand?: BrandSlug) => {
     const summaryProducts = await listCatalogProductSummaries({
@@ -144,11 +157,14 @@ export const catalogService = {
       ) ?? null
     );
   },
-  detailByProductSlug: async (brand: BrandSlug, productSlug: string, summaries?: Product[]) => {
+  detailByProductSlug: async (
+    brand: BrandSlug,
+    productSlug: string,
+    variantSlug?: string,
+    summaries?: Product[],
+  ) => {
     const products = summaries ?? (await catalogService.listCatalogSummaries(brand));
-    const match = products.find(
-      (product) => !product.hidden && normalizeProductSlugSegment(product.name) === productSlug,
-    );
+    const match = findCatalogProductSummary(products, productSlug, variantSlug);
     return match ? getCatalogProductBySlug({ data: { brand, slug: match.slug } }) : null;
   },
   related: async (brand: BrandSlug, slug: string, loaded?: Product[]) => {
@@ -336,14 +352,16 @@ export const catalogQueries = {
       staleTime: 5 * 60 * 1000,
       queryFn: () => getCatalogProductBySlug({ data: { brand, slug } }),
     }),
-  detailByProductSlug: (brand: BrandSlug, productSlug: string) =>
+  detailByProductSlug: (brand: BrandSlug, productSlug: string, variantSlug?: string) =>
     queryOptions({
-      queryKey: ["product", brand, productSlug, "by-public-name"],
+      queryKey: ["product", brand, productSlug, variantSlug, "by-public-name"],
       staleTime: 5 * 60 * 1000,
       queryFn: ({ client }) =>
         client
           .ensureQueryData(catalogQueries.catalogSummariesByBrand(brand))
-          .then((summaries) => catalogService.detailByProductSlug(brand, productSlug, summaries)),
+          .then((summaries) =>
+            catalogService.detailByProductSlug(brand, productSlug, variantSlug, summaries),
+          ),
     }),
   detailImages: (brand: BrandSlug, slug: string, enabled = true) =>
     queryOptions({

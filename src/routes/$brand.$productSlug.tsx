@@ -26,6 +26,7 @@ import {
 } from "@/components/common/product-visual";
 import { SectionHeading } from "@/components/common/section-heading";
 import { ProductCard } from "@/components/product/product-card";
+import { CatalogRouteLoading } from "@/components/common/catalog-route-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,6 +91,9 @@ function calculateInstallmentPlans(priceWithSurcharge: number) {
 }
 
 export const Route = createFileRoute("/$brand/$productSlug")({
+  pendingComponent: CatalogRouteLoading,
+  pendingMs: 0,
+  pendingMinMs: 0,
   validateSearch: z.object({ variant: z.string().optional() }),
   loader: async ({ params, context }) => {
     const brand = getBrand(params.brand);
@@ -180,12 +184,15 @@ function ProductDetail() {
   const params = Route.useParams();
   const search = Route.useSearch();
   const loaderData = Route.useLoaderData();
-  const variantSlug = useRouterState({
-    select: (state) => state.location.pathname.split("/").filter(Boolean)[2],
+  const { variantSlug, catalogOrigin } = useRouterState({
+    select: (state) => ({
+      variantSlug: state.location.pathname.split("/").filter(Boolean)[2],
+      catalogOrigin: state.location.state.catalogOrigin,
+    }),
   });
   const brand = getBrand(params.brand)!;
   const { data: product } = useSuspenseQuery(
-    catalogQueries.detailByProductSlug(brand.slug, params.productSlug),
+    catalogQueries.detailByProductSlug(brand.slug, params.productSlug, variantSlug),
   );
   const pathVariant = product?.variants?.find(
     (variant) => normalizeProductSlugSegment(variant.name) === variantSlug,
@@ -376,14 +383,20 @@ function ProductDetail() {
     <ProductImageLoadBoundary imageIds={selectedImage ? [product.id] : []} brandSlug={brand.slug}>
       <main className="mx-auto min-w-0 w-full max-w-7xl overflow-hidden px-4 pb-10 pt-20 sm:px-6">
         <div className="mb-4 flex items-center justify-start">
-          <Link
-            to="/$brand/productos"
-            params={{ brand: brand.slug }}
+          <button
+            type="button"
+            onClick={() => {
+              if (catalogOrigin === "all") {
+                void navigate({ to: "/productos" });
+              } else {
+                void navigate({ to: "/$brand/productos", params: { brand: brand.slug } });
+              }
+            }}
             className="inline-flex items-center gap-2 rounded-full border border-border/70 px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
             <span>Volver</span>
-          </Link>
+          </button>
         </div>
 
         <Breadcrumb>
@@ -637,6 +650,8 @@ function ProductDetail() {
                             productSlug: params.productSlug,
                             variantSlug: normalizeProductSlugSegment(variant.name),
                           },
+                          state: (previous) =>
+                            catalogOrigin ? { ...previous, catalogOrigin } : previous,
                         });
                       }}
                     >

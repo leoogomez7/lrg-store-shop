@@ -215,7 +215,7 @@ export function ProductCatalogLoadingScreen({
           </span>
         </h2>
         <p className="mt-3 text-sm text-muted-foreground">
-          Preparando productos, gaming y fragancias
+          Preparando contenido visual para una mejor experiencia de navegación.
         </p>
         {total > 0 && (
           <>
@@ -256,7 +256,6 @@ export function ProductImageLoadBoundary({
   const trackedImageIds = Array.from(new Set(imageIds));
   const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
   const [showLoadingScreen, setShowLoadingScreen] = useState(true);
-  const startedAt = useRef(Date.now());
   const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
   const markReady = useCallback(
     (id: string) => {
@@ -279,9 +278,7 @@ export function ProductImageLoadBoundary({
   useEffect(() => {
     if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
     if (isPreparingImages) return;
-    const minimumDisplayTime = 700;
-    const remaining = Math.max(0, minimumDisplayTime - (Date.now() - startedAt.current));
-    const timeout = window.setTimeout(() => setShowLoadingScreen(false), remaining);
+    const timeout = window.setTimeout(() => setShowLoadingScreen(false), 0);
     return () => window.clearTimeout(timeout);
   }, [isPreparingImages, loadedCount, showLoadingScreen, trackedImageIds.length]);
 

@@ -8,6 +8,7 @@ import { BrandFooter } from "@/components/layout/brand-footer";
 import { BrandHeader } from "@/components/layout/brand-header";
 import { ProductCard } from "@/components/product/product-card";
 import { ProductImageLoadBoundary } from "@/components/common/product-visual";
+import { CatalogRouteLoading } from "@/components/common/catalog-route-loading";
 import {
   ActiveFilterChips,
   ProductFilters,
@@ -46,6 +47,9 @@ const searchSchema = z.object({
 });
 
 export const Route = createFileRoute("/productos")({
+  pendingComponent: CatalogRouteLoading,
+  pendingMs: 0,
+  pendingMinMs: 0,
   validateSearch: searchSchema,
   loader: async ({ context }) => {
     const [settings] = await Promise.all([

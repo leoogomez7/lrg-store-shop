@@ -6,7 +6,6 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
-  useRouterState,
 } from "@tanstack/react-router";
 import {
   Component,
@@ -27,7 +26,7 @@ import { canonicalUrl } from "../lib/seo";
 import { CartProvider } from "../store/cart";
 import { Toaster } from "../components/ui/sonner";
 import { Badge } from "../components/ui/badge";
-import { ProductCatalogLoadingScreen } from "../components/common/product-visual";
+import { CatalogRouteLoading } from "../components/common/catalog-route-loading";
 import {
   Dialog,
   DialogContent,
@@ -45,7 +44,6 @@ import {
 import {
   applyAdminSettings,
   brandList,
-  getBrand,
   getBrandContactPresentation,
   getStoreShopContact,
   refreshBrandData,
@@ -150,9 +148,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 function DelayedNavigationLoading() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const brand = getBrand(pathname.split("/").filter(Boolean)[0] ?? "");
-  return <ProductCatalogLoadingScreen loaded={0} total={0} brandSlug={brand?.slug} />;
+  return <CatalogRouteLoading />;
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

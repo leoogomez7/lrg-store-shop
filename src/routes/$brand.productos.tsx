@@ -27,6 +27,7 @@ import {
 } from "@/components/product/product-filter-utils";
 import { ProductCard } from "@/components/product/product-card";
 import { ProductImageLoadBoundary } from "@/components/common/product-visual";
+import { CatalogRouteLoading } from "@/components/common/catalog-route-loading";
 import { applyAdminSettings, getBrand, refreshBrandData } from "@/config/brands";
 import { catalogQueries } from "@/services/catalog.service";
 import { orders } from "@/data/orders";
@@ -41,6 +42,9 @@ const searchSchema = z.object({
 });
 
 export const Route = createFileRoute("/$brand/productos")({
+  pendingComponent: CatalogRouteLoading,
+  pendingMs: 0,
+  pendingMinMs: 0,
   validateSearch: searchSchema,
   loader: async ({ params, context }) => {
     const brand = getBrand(params.brand);

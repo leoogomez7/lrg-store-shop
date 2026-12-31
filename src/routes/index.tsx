@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CatalogPage } from "./productos";
+import { CatalogRouteLoading } from "@/components/common/catalog-route-loading";
 import { applyAdminSettings, refreshBrandData } from "@/config/brands";
 import { catalogQueries } from "@/services/catalog.service";
 import { canonicalUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
+  pendingComponent: CatalogRouteLoading,
+  pendingMs: 0,
+  pendingMinMs: 0,
   loader: async ({ context }) => {
     const [settings] = await Promise.all([
       context.queryClient.ensureQueryData(catalogQueries.settings()),

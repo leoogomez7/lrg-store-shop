@@ -1,16 +1,20 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { getBrand } from "@/config/brands";
+import { CatalogRouteLoading } from "@/components/common/catalog-route-loading";
 import { normalizeProductSlugSegment } from "@/lib/product-slug";
 import { canonicalUrl } from "@/lib/seo";
 import { catalogQueries } from "@/services/catalog.service";
 
 export const Route = createFileRoute("/$brand/$productSlug/$variantSlug")({
+  pendingComponent: CatalogRouteLoading,
+  pendingMs: 0,
+  pendingMinMs: 0,
   loader: async ({ params, context }) => {
     const brand = getBrand(params.brand);
     if (!brand) throw notFound();
 
     const product = await context.queryClient.ensureQueryData(
-      catalogQueries.detailByProductSlug(brand.slug, params.productSlug),
+      catalogQueries.detailByProductSlug(brand.slug, params.productSlug, params.variantSlug),
     );
     if (!product) throw notFound();
     const variant = product.variants?.find(

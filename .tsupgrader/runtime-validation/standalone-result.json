@@ -1,0 +1,16 @@
+{
+  "planHash": "69f832ef1772aadab4f962ff59ed9db3f0a63227be7ece87cab31bf1d8de9100",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-31T14:05:50.9934754Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": false,
+  "runningStep": "initializing",
+  "result": {
+    "setupSucceeded": false,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [],
+    "executions": []
+  }
+}
