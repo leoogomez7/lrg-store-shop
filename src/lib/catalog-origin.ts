@@ -5,7 +5,7 @@ export function getCatalogOrigin(
   brandSlug: string,
   previousOrigin?: CatalogOrigin,
 ): CatalogOrigin | undefined {
-  if (pathname === "/productos") return "all";
+  if (pathname === "/" || pathname === "/productos") return "all";
   if (pathname === `/${brandSlug}/productos`) return "brand";
   return previousOrigin;
 }

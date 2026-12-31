@@ -23,6 +23,16 @@ const ProductImageLoadContext = createContext<{
   loadEagerly: boolean;
 } | null>(null);
 
+function getCatalogLogo(brandSlug?: BrandSlug) {
+  return brandSlug === "arcade"
+    ? arcadeLogo
+    : brandSlug === "scents"
+      ? scentsLogo
+      : brandSlug === "web-developer"
+        ? webDeveloperLogo
+        : storeShopLogo;
+}
+
 export function CroppedProductImage({
   image,
   label,
@@ -177,14 +187,7 @@ export function ProductCatalogLoadingScreen({
   brandSlug?: BrandSlug;
 }) {
   const progress = total ? Math.round((loaded / total) * 100) : 100;
-  const logo =
-    brandSlug === "arcade"
-      ? arcadeLogo
-      : brandSlug === "scents"
-        ? scentsLogo
-        : brandSlug === "web-developer"
-          ? webDeveloperLogo
-          : storeShopLogo;
+  const logo = getCatalogLogo(brandSlug);
 
   return (
     <div className="catalog-image-loading-screen" role="status" aria-live="polite">
@@ -226,6 +229,57 @@ export function ProductCatalogLoadingScreen({
             </p>
           </>
         )}
+      </div>
+      <p className="catalog-image-loading-tagline">
+        GAMING&nbsp;&nbsp;|&nbsp;&nbsp;PERFUMERÍA&nbsp;&nbsp;|&nbsp;&nbsp;DISEÑO WEB
+      </p>
+    </div>
+  );
+}
+
+export function ProductCatalogStatusScreen({ brandSlug }: { brandSlug?: BrandSlug }) {
+  const [secondsLeft, setSecondsLeft] = useState(5);
+  const logo = getCatalogLogo(brandSlug);
+
+  useEffect(() => {
+    const countdown = window.setInterval(() => {
+      setSecondsLeft((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+    const redirect = window.setTimeout(() => window.location.replace("/"), 5000);
+
+    return () => {
+      window.clearInterval(countdown);
+      window.clearTimeout(redirect);
+    };
+  }, []);
+
+  return (
+    <div className="catalog-image-loading-screen" role="alert" aria-live="assertive">
+      <div className="catalog-image-loading-rings" aria-hidden="true">
+        <span />
+        <span />
+      </div>
+      <div className="catalog-image-loading-content">
+        <div className="catalog-image-loading-orbit">
+          <img src={logo} alt="" decoding="async" />
+          <span className="catalog-image-loading-satellite" />
+        </div>
+        <p className="mt-7 text-xs font-medium tracking-[0.22em] text-muted-foreground uppercase">
+          LRG Store Shop
+        </p>
+        <h1 className="mt-5 font-display text-xl font-semibold sm:text-2xl">
+          Página en mantenimiento
+        </h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Este contenido no está disponible ahora. Volverás al inicio en {secondsLeft} segundos.
+        </p>
+        <button
+          type="button"
+          className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          onClick={() => window.location.replace("/")}
+        >
+          Ir al inicio
+        </button>
       </div>
       <p className="catalog-image-loading-tagline">
         GAMING&nbsp;&nbsp;|&nbsp;&nbsp;PERFUMERÍA&nbsp;&nbsp;|&nbsp;&nbsp;DISEÑO WEB

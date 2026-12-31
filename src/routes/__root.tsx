@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tan
 import { KindeProvider, useKindeAuth } from "@kinde-oss/kinde-auth-react";
 import {
   Outlet,
-  Link,
   createRootRouteWithContext,
   HeadContent,
   Scripts,
@@ -18,7 +17,7 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from "react";
-import { AlertTriangle, LoaderCircle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import logo from "../assets/logo.png";
@@ -28,7 +27,10 @@ import { canonicalUrl } from "../lib/seo";
 import { CartProvider } from "../store/cart";
 import { Toaster } from "../components/ui/sonner";
 import { Badge } from "../components/ui/badge";
-import { ProductCatalogLoadingScreen } from "../components/common/product-visual";
+import {
+  ProductCatalogLoadingScreen,
+  ProductCatalogStatusScreen,
+} from "../components/common/product-visual";
 import {
   Dialog,
   DialogContent,
@@ -66,25 +68,9 @@ import { catalogQueries, orderQueries } from "../services/catalog.service";
 import { getAuthRole } from "../lib/auth-role";
 
 function NotFoundComponent() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const brandSlug = getBrand(pathname.split("/").filter(Boolean)[0] ?? "")?.slug;
+  return <ProductCatalogStatusScreen brandSlug={brandSlug} />;
 }
 
 class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
@@ -101,58 +87,22 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: b
 
   override render() {
     if (this.state.hasError) {
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-background px-4">
-          <div className="max-w-md text-center">
-            <LoaderCircle className="mx-auto size-8 animate-spin text-primary" aria-hidden="true" />
-            <h1 className="mt-4 text-xl font-semibold tracking-tight text-foreground">
-              Cargando contenido
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Recargá la página para volver a intentarlo.
-            </p>
-            <button
-              type="button"
-              className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-              onClick={() => window.location.reload()}
-            >
-              Recargar
-            </button>
-          </div>
-        </div>
-      );
+      return <ProductCatalogStatusScreen />;
     }
 
     return this.props.children;
   }
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error }: { error: Error }) {
   console.error(error);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => {
     reportClientError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <LoaderCircle className="mx-auto size-8 animate-spin text-primary" aria-hidden="true" />
-        <h1 className="mt-4 text-xl font-semibold tracking-tight text-foreground">
-          No se pudo cargar la página
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Revisá la conexión e intentá nuevamente.
-        </p>
-        <button
-          type="button"
-          className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-          onClick={reset}
-        >
-          Reintentar
-        </button>
-      </div>
-    </div>
-  );
+  const brandSlug = getBrand(pathname.split("/").filter(Boolean)[0] ?? "")?.slug;
+  return <ProductCatalogStatusScreen brandSlug={brandSlug} />;
 }
 
 function DelayedNavigationLoading() {

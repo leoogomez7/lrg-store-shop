@@ -387,7 +387,7 @@ function ProductDetail() {
             type="button"
             onClick={() => {
               if (catalogOrigin === "all") {
-                void navigate({ to: "/productos" });
+                void navigate({ to: "/" });
               } else {
                 void navigate({ to: "/$brand/productos", params: { brand: brand.slug } });
               }
@@ -403,7 +403,7 @@ function ProductDetail() {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/productos">Todos los productos</Link>
+                <Link to="/">Todos los productos</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
