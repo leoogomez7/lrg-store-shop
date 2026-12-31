@@ -251,54 +251,6 @@ function BrandHeaderContent({
         { label: "Favoritos", to: "/cuenta/favoritos", icon: Heart },
       ];
 
-  function UserBadge() {
-    if (!panel || !userName) return null;
-
-    return (
-      <DropdownMenu modal={false} open={openUserMenu} onOpenChange={setOpenUserMenu}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Menú de ${userRoleLabel}`}
-            className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold uppercase text-white transition-opacity hover:opacity-85 ${
-              isAdmin ? "bg-amber-600" : "bg-green-600"
-            }`}
-          >
-            {userInitials}
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-56 w-auto p-1">
-          <div className="border-b px-3 py-2">
-            <div className="truncate text-sm font-semibold">{userName}</div>
-            <div className="text-xs text-muted-foreground">{userRoleLabel}</div>
-          </div>
-          {userMenuItems.map(({ label, to, icon: Icon }) => (
-            <DropdownMenuItem key={to} asChild>
-              <Link
-                to={to as "/"}
-                onClick={() => setOpenUserMenu(false)}
-                className="whitespace-nowrap"
-              >
-                <Icon className="size-4" />
-                {label}
-              </Link>
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuItem
-            className="whitespace-nowrap bg-red-50 font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 focus:bg-red-100 focus:text-red-700"
-            onSelect={() => {
-              setOpenUserMenu(false);
-              setLogoutOpen(true);
-            }}
-          >
-            <LogOut className="size-4" />
-            Cerrar sesión
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  }
-
   return (
     <>
       <header
@@ -539,7 +491,49 @@ function BrandHeaderContent({
             </DropdownMenu>
 
             <div className="order-6 ml-2 flex items-center sm:ml-3">
-              <UserBadge />
+              {panel && userName && (
+                <DropdownMenu modal={false} open={openUserMenu} onOpenChange={setOpenUserMenu}>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={`Menú de ${userRoleLabel}`}
+                      className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold uppercase text-white transition-opacity hover:opacity-85 ${
+                        isAdmin ? "bg-amber-600" : "bg-green-600"
+                      }`}
+                    >
+                      {userInitials}
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-56 w-auto p-1">
+                    <div className="border-b px-3 py-2">
+                      <div className="truncate text-sm font-semibold">{userName}</div>
+                      <div className="text-xs text-muted-foreground">{userRoleLabel}</div>
+                    </div>
+                    {userMenuItems.map(({ label, to, icon: Icon }) => (
+                      <DropdownMenuItem key={to} asChild>
+                        <Link
+                          to={to as "/"}
+                          onClick={() => setOpenUserMenu(false)}
+                          className="whitespace-nowrap"
+                        >
+                          <Icon className="size-4" />
+                          {label}
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuItem
+                      className="whitespace-nowrap bg-red-50 font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 focus:bg-red-100 focus:text-red-700"
+                      onSelect={() => {
+                        setOpenUserMenu(false);
+                        setLogoutOpen(true);
+                      }}
+                    >
+                      <LogOut className="size-4" />
+                      Cerrar sesión
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
 
             {/* Mobile auth buttons: visible on small screens */}
