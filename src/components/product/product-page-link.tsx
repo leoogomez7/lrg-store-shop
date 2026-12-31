@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { BrandSlug } from "@/config/brands";
 import { getCatalogOrigin } from "@/lib/catalog-origin";
-import { normalizeProductSlugSegment } from "@/lib/product-slug";
+import { getPublicProductNameSlug, normalizeProductSlugSegment } from "@/lib/product-slug";
 
 declare module "@tanstack/history" {
   interface HistoryState {
@@ -12,14 +12,14 @@ declare module "@tanstack/history" {
 
 export function ProductPageLink({
   brand,
-  slug,
+  name,
   variantName,
   className,
   children,
   ariaLabel,
 }: {
   brand: BrandSlug;
-  slug: string;
+  name: string;
   variantName?: string;
   className?: string;
   children: ReactNode;
@@ -27,7 +27,7 @@ export function ProductPageLink({
 }) {
   const location = useRouterState({ select: (state) => state.location });
   const catalogOrigin = getCatalogOrigin(location.pathname, brand, location.state.catalogOrigin);
-  const productSlug = slug;
+  const productSlug = getPublicProductNameSlug(name);
   const variantSlug = normalizeProductSlugSegment(variantName);
 
   if (variantSlug) {

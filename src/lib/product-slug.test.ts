@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildPublicProductPath } from "./product-slug";
+import { buildPublicProductPath, getPublicProductNameSlug } from "./product-slug";
 
 describe("public product paths", () => {
+  it("uses only the normalized product name for its URL segment", () => {
+    expect(getPublicProductNameSlug("EA Sports FC 27")).toBe("ea-sports-fc-27");
+  });
+
   it("uses readable product and variant names without generated IDs", () => {
     expect(
       buildPublicProductPath({

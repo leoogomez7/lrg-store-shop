@@ -8,6 +8,10 @@ export function normalizeProductSlugSegment(value: string | undefined) {
     .slice(0, 50);
 }
 
+export function getPublicProductNameSlug(name: string | undefined) {
+  return normalizeProductSlugSegment(name) || "producto";
+}
+
 export function buildPublicProductPath({
   brand,
   name,
@@ -17,7 +21,7 @@ export function buildPublicProductPath({
   name: string;
   variantName?: string;
 }) {
-  const productSlug = normalizeProductSlugSegment(name) || "producto";
+  const productSlug = getPublicProductNameSlug(name);
   const variantSlug = normalizeProductSlugSegment(variantName);
   return `/${encodeURIComponent(brand)}/${productSlug}${variantSlug ? `/${variantSlug}` : ""}`;
 }

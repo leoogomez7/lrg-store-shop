@@ -45,7 +45,7 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/store/cart-context";
 import { getAuthRole } from "@/lib/auth-role";
 import { catalogQueries } from "@/services/catalog.service";
-import { normalizeProductSlugSegment } from "@/lib/product-slug";
+import { getPublicProductNameSlug, normalizeProductSlugSegment } from "@/lib/product-slug";
 import { WEB_DEVELOPER_URL } from "@/lib/seo";
 
 export function BrandHeader({
@@ -187,7 +187,7 @@ function BrandHeaderContent({
 
   const openSearchSuggestion = (product: (typeof searchSuggestions)[number]) => {
     setSearchOpen(false);
-    const productSlug = product.slug;
+    const productSlug = getPublicProductNameSlug(product.name);
     const variantSlug = normalizeProductSlugSegment(product.variantName);
     if (variantSlug) {
       void navigate({
@@ -434,7 +434,7 @@ function BrandHeaderContent({
                             <div className="mb-1 min-w-0">
                               <ProductPageLink
                                 brand={item.brand}
-                                slug={item.slug}
+                                name={item.name}
                                 variantName={item.variantName}
                                 className="block truncate font-medium hover:text-primary"
                               >

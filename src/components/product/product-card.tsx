@@ -8,7 +8,7 @@ import { ProductVisual } from "@/components/common/product-visual";
 import { ProductPageLink } from "@/components/product/product-page-link";
 import { getCatalogOrigin } from "@/lib/catalog-origin";
 import { formatPrice } from "@/lib/format";
-import { normalizeProductSlugSegment } from "@/lib/product-slug";
+import { getPublicProductNameSlug, normalizeProductSlugSegment } from "@/lib/product-slug";
 import { useCart } from "@/store/cart-context";
 import type { Product } from "@/data/products";
 import {
@@ -50,7 +50,7 @@ export function ProductCard({
     if (match) return `Entrega ${match[1]} días`;
     return undefined;
   })();
-  const productSlug = product.slug;
+  const productSlug = getPublicProductNameSlug(product.name);
   const variantSlug = normalizeProductSlugSegment(product.variantName);
   const preloadProductRoute = () => {
     if (variantSlug) {
@@ -121,7 +121,7 @@ export function ProductCard({
       <div className="relative">
         <ProductPageLink
           brand={product.brand}
-          slug={product.slug}
+          name={product.name}
           variantName={product.variantName}
           className="relative block cursor-pointer"
         >
@@ -177,7 +177,7 @@ export function ProductCard({
             <h3 className="font-display leading-snug font-semibold">
               <ProductPageLink
                 brand={product.brand}
-                slug={product.slug}
+                name={product.name}
                 variantName={product.variantName}
                 className="cursor-pointer transition-colors hover:text-primary"
               >

@@ -281,7 +281,7 @@ function CartPage() {
                       >
                         <ProductPageLink
                           brand={item.brand}
-                          slug={item.slug}
+                          name={item.name}
                           variantName={item.variantName}
                           aria-label={`Ver ${item.name}`}
                           className="shrink-0 transition-opacity hover:opacity-80"
@@ -306,7 +306,7 @@ function CartPage() {
                           </div>
                           <ProductPageLink
                             brand={item.brand}
-                            slug={item.slug}
+                            name={item.name}
                             variantName={item.variantName}
                             className="group block w-fit pl-2"
                           >
