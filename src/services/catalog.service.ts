@@ -111,17 +111,25 @@ export function expandCatalogProducts(productList: Product[]) {
   return expanded;
 }
 
-export function findCatalogProductSummary(
+export function findCatalogProductSummaries(
   summaries: Product[],
   productSlug: string,
   variantSlug?: string,
 ) {
-  return summaries.find(
+  return summaries.filter(
     (product) =>
       !product.hidden &&
       normalizeProductSlugSegment(product.name) === productSlug &&
       (!variantSlug || normalizeProductSlugSegment(product.variantName) === variantSlug),
   );
+}
+
+export function findCatalogProductSummary(
+  summaries: Product[],
+  productSlug: string,
+  variantSlug?: string,
+) {
+  return findCatalogProductSummaries(summaries, productSlug, variantSlug)[0];
 }
 
 export const catalogService = {
@@ -168,12 +176,31 @@ export const catalogService = {
     summaries?: Product[],
   ) => {
     if (getProductIdentityFromPublicSlug(productSlug)) {
-      return getCatalogProductBySlug({ data: { brand, slug: productSlug } });
+      const product = await getCatalogProductBySlug({ data: { brand, slug: productSlug } });
+      if (!product || !variantSlug) return product;
+      return product.variants?.some(
+        (variant) => !variant.hidden && normalizeProductSlugSegment(variant.name) === variantSlug,
+      )
+        ? product
+        : null;
     }
 
     const products = summaries ?? (await catalogService.listCatalogSummaries(brand));
-    const match = findCatalogProductSummary(products, productSlug, variantSlug);
-    return match ? getCatalogProductBySlug({ data: { brand, slug: match.slug } }) : null;
+    const matches = findCatalogProductSummaries(products, productSlug, variantSlug);
+    for (const match of matches) {
+      const product = await getCatalogProductBySlug({ data: { brand, slug: match.slug } });
+      if (!product) continue;
+      if (
+        variantSlug &&
+        !product.variants?.some(
+          (variant) => !variant.hidden && normalizeProductSlugSegment(variant.name) === variantSlug,
+        )
+      ) {
+        continue;
+      }
+      return product;
+    }
+    return null;
   },
   related: async (brand: BrandSlug, slug: string, loaded?: Product[]) => {
     if (!loaded) {

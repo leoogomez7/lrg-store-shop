@@ -13,6 +13,7 @@ declare module "@tanstack/history" {
 export function ProductPageLink({
   brand,
   name,
+  productSlug: productSlugProp,
   variantName,
   className,
   children,
@@ -20,6 +21,7 @@ export function ProductPageLink({
 }: {
   brand: BrandSlug;
   name: string;
+  productSlug?: string;
   variantName?: string;
   className?: string;
   children: ReactNode;
@@ -27,7 +29,7 @@ export function ProductPageLink({
 }) {
   const location = useRouterState({ select: (state) => state.location });
   const catalogOrigin = getCatalogOrigin(location.pathname, brand, location.state.catalogOrigin);
-  const productSlug = getPublicProductNameSlug(name);
+  const productSlug = productSlugProp || getPublicProductNameSlug(name);
   const variantSlug = normalizeProductSlugSegment(variantName);
 
   if (variantSlug) {

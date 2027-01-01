@@ -6,6 +6,7 @@ import {
   catalogService,
   expandCatalogProducts,
   findCatalogProductSummary,
+  findCatalogProductSummaries,
 } from "./catalog.service";
 
 const product = (overrides: Partial<Product> = {}): Product => ({
@@ -73,6 +74,27 @@ describe("catalog visibility", () => {
       "current-product",
     );
     expect(findCatalogProductSummary(summaries, "ea-sport-fc-27-ps4", "deluxe")).toBeUndefined();
+  });
+
+  it("returns all same-name variant candidates so detail lookup can skip stale duplicates", () => {
+    const summaries = expandCatalogProducts([
+      product({
+        id: "older-product",
+        name: "EA Sport FC 27 PS5",
+        variants: [{ id: "primary-old", name: "Primario", price: 100, description: "", stock: 1 }],
+      }),
+      product({
+        id: "current-product",
+        name: "EA Sport FC 27 PS5",
+        variants: [{ id: "primary-new", name: "Primario", price: 100, description: "", stock: 1 }],
+      }),
+    ]);
+
+    expect(
+      findCatalogProductSummaries(summaries, "ea-sport-fc-27-ps5", "primario").map(
+        (candidate) => candidate.parentId,
+      ),
+    ).toEqual(["older-product", "current-product"]);
   });
 
   it("keeps duplicated products with copied variant IDs on distinct public URLs", () => {

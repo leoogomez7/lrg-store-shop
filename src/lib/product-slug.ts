@@ -15,15 +15,17 @@ export function getPublicProductNameSlug(name: string | undefined) {
 export function buildPublicProductPath({
   brand,
   name,
+  productSlug,
   variantName,
 }: {
   brand: string;
   name: string;
+  productSlug?: string;
   variantName?: string;
 }) {
-  const productSlug = getPublicProductNameSlug(name);
+  const resolvedProductSlug = productSlug || getPublicProductNameSlug(name);
   const variantSlug = normalizeProductSlugSegment(variantName);
-  return `/${encodeURIComponent(brand)}/${productSlug}${variantSlug ? `/${variantSlug}` : ""}`;
+  return `/${encodeURIComponent(brand)}/${encodeURIComponent(resolvedProductSlug)}${variantSlug ? `/${variantSlug}` : ""}`;
 }
 
 function encodeIdentityAsDigits(identity: string) {
