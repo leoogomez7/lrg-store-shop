@@ -61,6 +61,19 @@ export function recordProductLoadFailure(pathname: string) {
   window.dispatchEvent(new Event(PRODUCT_LOAD_FAILURES_EVENT));
 }
 
+export function clearProductLoadFailure(pathname: string) {
+  if (typeof window === "undefined") return;
+  const normalizedPath = normalizeProductLoadPath(pathname);
+  if (!normalizedPath) return;
+
+  const failures = readProductLoadFailures();
+  const updatedFailures = failures.filter((path) => path !== normalizedPath);
+  if (updatedFailures.length === failures.length) return;
+
+  window.localStorage.setItem(PRODUCT_LOAD_FAILURES_KEY, JSON.stringify(updatedFailures));
+  window.dispatchEvent(new Event(PRODUCT_LOAD_FAILURES_EVENT));
+}
+
 export function subscribeToProductLoadFailures(onChange: () => void) {
   if (typeof window === "undefined") return () => undefined;
   window.addEventListener("storage", onChange);

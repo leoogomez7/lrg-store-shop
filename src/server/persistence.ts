@@ -56,11 +56,14 @@ function getPublicSlugIdentityLookup(slug: string) {
   if (variantId) {
     return {
       condition:
-        "OR (id = ? AND EXISTS (SELECT 1 FROM json_each(productData, '$.variants') AS variant WHERE json_extract(variant.value, '$.id') = ?))",
-      args: [productId, variantId],
+        "OR ((id = ? OR json_extract(productData, '$.id') = ?) AND EXISTS (SELECT 1 FROM json_each(productData, '$.variants') AS variant WHERE json_extract(variant.value, '$.id') = ?))",
+      args: [productId, productId, variantId],
     };
   }
-  return { condition: "OR id = ?", args: [productId] };
+  return {
+    condition: "OR id = ? OR json_extract(productData, '$.id') = ?",
+    args: [productId, productId],
+  };
 }
 
 async function ensureUserTables() {

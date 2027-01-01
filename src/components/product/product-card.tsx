@@ -1,4 +1,5 @@
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Heart, ShoppingCart, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useKindeAuth } from "@kinde-oss/kinde-auth-react";
@@ -13,7 +14,13 @@ import {
   getPublicProductNameSlug,
   normalizeProductSlugSegment,
 } from "@/lib/product-slug";
-import { hasProductLoadFailure, subscribeToProductLoadFailures } from "@/lib/product-load-status";
+import {
+  clearProductLoadFailure,
+  hasProductLoadFailure,
+  recordProductLoadFailure,
+  subscribeToProductLoadFailures,
+} from "@/lib/product-load-status";
+import { catalogQueries } from "@/services/catalog.service";
 import { useCart } from "@/store/cart-context";
 import type { Product } from "@/data/products";
 import {
@@ -48,6 +55,12 @@ export function ProductCard({
     name: product.name,
     variantName: product.variantName,
   });
+  const productSlug = getPublicProductNameSlug(product.name);
+  const variantSlug = normalizeProductSlugSegment(product.variantName);
+  const detailAvailability = useQuery({
+    ...catalogQueries.detailByProductSlug(product.brand, productSlug, variantSlug || undefined),
+    retry: false,
+  });
   const [hasLoadFailure, setHasLoadFailure] = useState(false);
   const outOfStock = !product.stockUnlimited && product.stock <= 0;
   const discountPercent = product.compareAtPrice
@@ -61,8 +74,6 @@ export function ProductCard({
     if (match) return `Entrega ${match[1]} días`;
     return undefined;
   })();
-  const productSlug = getPublicProductNameSlug(product.name);
-  const variantSlug = normalizeProductSlugSegment(product.variantName);
   const preloadProductRoute = () => {
     if (variantSlug) {
       void router.preloadRoute({
@@ -108,6 +119,20 @@ export function ProductCard({
     updateStatus();
     return subscribeToProductLoadFailures(updateStatus);
   }, [productPath]);
+
+  useEffect(() => {
+    if (detailAvailability.isPending) return;
+    if (detailAvailability.isError || !detailAvailability.data) {
+      recordProductLoadFailure(productPath);
+      return;
+    }
+    clearProductLoadFailure(productPath);
+  }, [
+    detailAvailability.data,
+    detailAvailability.isError,
+    detailAvailability.isPending,
+    productPath,
+  ]);
 
   return (
     <article
