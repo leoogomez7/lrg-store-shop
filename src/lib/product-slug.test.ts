@@ -25,6 +25,14 @@ describe("public product paths", () => {
     expect(getProductIdentityFromPublicSlug(slug)).toBe("product-1790358417278");
   });
 
+  it("recognizes identities whose encoded numeric token exceeds 200 digits", () => {
+    const identity = `product-${"x".repeat(100)}`;
+    const slug = buildProductPublicSlug({ name: "EA SPORT FC 27 - PS5", id: identity });
+
+    expect(slug.match(/-(\d+)$/)?.[1]?.length ?? 0).toBeGreaterThan(200);
+    expect(getProductIdentityFromPublicSlug(slug)).toBe(identity);
+  });
+
   it("uses readable product and variant names without generated IDs", () => {
     expect(
       buildPublicProductPath({

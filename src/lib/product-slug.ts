@@ -38,7 +38,7 @@ function encodeIdentityAsDigits(identity: string) {
 
 export function getProductIdentityFromPublicSlug(slug: string) {
   const token = slug.match(/-(\d+)$/)?.[1];
-  if (!token || token.length > 200) return null;
+  if (!token || token.length > 2048) return null;
 
   try {
     let encoded = BigInt(token);
