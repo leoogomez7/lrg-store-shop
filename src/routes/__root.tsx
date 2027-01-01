@@ -28,6 +28,7 @@ import { canonicalUrl } from "../lib/seo";
 import { CartProvider } from "../store/cart";
 import { Toaster } from "../components/ui/sonner";
 import { Badge } from "../components/ui/badge";
+import { CatalogRouteLoading } from "../components/common/catalog-route-loading";
 import {
   ProductCatalogLoadingScreen,
   ProductCatalogStatusScreen,
@@ -103,7 +104,7 @@ class RootErrorBoundary extends Component<
   }
 }
 
-function ErrorComponent({ error }: { error: Error }) {
+function ErrorComponent({ error }: { error: unknown }) {
   console.error(error);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => {

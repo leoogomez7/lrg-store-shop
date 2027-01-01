@@ -2500,6 +2500,8 @@ export const listAdminOrderSummaries = createServerFn({ method: "POST" })
               'total', json_extract(orderData, '$.total'),
               'brand', json_extract(orderData, '$.brand'),
               'status', json_extract(orderData, '$.status'),
+              'deliveryStatus', json_extract(orderData, '$.deliveryStatus'),
+              'paymentStatus', json_extract(orderData, '$.paymentStatus'),
               'expenses', json_extract(orderData, '$.expenses'),
               'profit', json_extract(orderData, '$.profit'),
               'items', COALESCE((
@@ -2523,6 +2525,8 @@ export const listAdminOrderSummaries = createServerFn({ method: "POST" })
             total: number;
             brand: BrandSlug;
             status: Order["status"];
+            deliveryStatus?: Order["deliveryStatus"];
+            paymentStatus?: Order["paymentStatus"];
             expenses: number;
             profit: number;
             items: Array<{ brand?: BrandSlug }>;

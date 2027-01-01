@@ -233,7 +233,6 @@ export function ProductCard({
                   className="size-4 shrink-0 text-amber-400"
                   role="img"
                   aria-label={`La ficha de ${product.name} mostró un error de carga`}
-                  title="La ficha mostró un error de carga"
                 />
               )}
             </h3>
