@@ -43,23 +43,6 @@ describe("public product paths", () => {
     ).toBe("/arcade/joystick-inalambrico/negro-bluetooth");
   });
 
-  it("uses the unique catalog slug when one is provided", () => {
-    const slug = buildProductPublicSlug({
-      name: "EA SPORT FC 27 - PS5",
-      variantName: "Primario",
-      id: "product-123::variant-456",
-    });
-
-    expect(
-      buildPublicProductPath({
-        brand: "arcade",
-        name: "EA SPORT FC 27 - PS5",
-        productSlug: slug,
-        variantName: "Primario",
-      }),
-    ).toBe(`/arcade/${slug}/primario`);
-  });
-
   it("omits a variant segment when the product has no variant", () => {
     expect(buildPublicProductPath({ brand: "scents", name: "Oud Royal" })).toBe(
       "/scents/oud-royal",

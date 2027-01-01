@@ -97,7 +97,7 @@ describe("catalog visibility", () => {
     ).toEqual(["older-product", "current-product"]);
   });
 
-  it("keeps duplicated products with copied variant IDs on distinct public URLs", () => {
+  it("keeps duplicated products with copied variant IDs on distinct internal lookup slugs", () => {
     const sharedVariant = {
       id: "copied-variant-id",
       name: "PS4",

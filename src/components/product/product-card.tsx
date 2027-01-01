@@ -53,10 +53,9 @@ export function ProductCard({
   const productPath = buildPublicProductPath({
     brand: product.brand,
     name: product.name,
-    productSlug: product.slug,
     variantName: product.variantName,
   });
-  const productSlug = product.slug || getPublicProductNameSlug(product.name);
+  const productSlug = getPublicProductNameSlug(product.name);
   const variantSlug = normalizeProductSlugSegment(product.variantName);
   const detailAvailability = useQuery({
     ...catalogQueries.detailByProductSlug(product.brand, productSlug, variantSlug || undefined),
@@ -165,7 +164,6 @@ export function ProductCard({
         <ProductPageLink
           brand={product.brand}
           name={product.name}
-          productSlug={productSlug}
           variantName={product.variantName}
           className="relative block cursor-pointer"
         >
@@ -222,7 +220,6 @@ export function ProductCard({
               <ProductPageLink
                 brand={product.brand}
                 name={product.name}
-                productSlug={productSlug}
                 variantName={product.variantName}
                 className="cursor-pointer transition-colors hover:text-primary"
               >

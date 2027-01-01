@@ -39,6 +39,7 @@ import {
   type ProductVariant,
 } from "@/data/products";
 import { normalizeProductSlugSegment } from "@/lib/product-slug";
+import { findProductRouteConflict } from "@/lib/product-route-conflicts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProductVisual } from "@/components/common/product-visual";
 import { FilterChipList, type FilterChipItem } from "@/components/product/product-filters";
@@ -1336,6 +1337,25 @@ function AdminProducts() {
         importedVariantChoices,
         importAsVariant ? importVariantName : "",
       );
+      const resultingProducts = new Map(
+        (productsData as Product[]).map((product) => [product.id, product]),
+      );
+      productsToSave.forEach((product) => resultingProducts.set(product.id, product));
+      for (const product of productsToSave) {
+        const conflict = findProductRouteConflict(
+          product,
+          Array.from(resultingProducts.values()),
+          product.id,
+        );
+        if (conflict) {
+          const conflictingVariant = conflict.variantName
+            ? ` con la variante "${conflict.variantName}"`
+            : "";
+          throw new Error(
+            `No se puede importar "${product.name}"${conflictingVariant}: esa ruta ya existe. Cambiá el nombre del producto o de la variante.`,
+          );
+        }
+      }
       const saved = await saveProductBatch(productsToSave);
       if (!saved) throw new Error("La base de datos no aceptó los productos importados.");
 
@@ -2409,6 +2429,25 @@ function AdminProducts() {
     const normalizedBrand: BrandSlug = productForm.brand || "arcade";
     const productSlug = normalizeProductSlugSegment(productForm.name);
     if (!productSlug) throw new Error("Ingresá un nombre válido para el producto.");
+
+    const routeConflict = findProductRouteConflict(
+      {
+        id: productForm.id,
+        brand: normalizedBrand,
+        name: productForm.name,
+        variants: productForm.variants,
+      },
+      productsData as Product[],
+      editingProduct?.id,
+    );
+    if (routeConflict) {
+      const conflictingVariant = routeConflict.variantName
+        ? ` con la variante "${routeConflict.variantName}"`
+        : "";
+      throw new Error(
+        `Ya existe la ruta de "${routeConflict.productName}"${conflictingVariant} en esta tienda. Cambiá el nombre del producto o de la variante para guardar.`,
+      );
+    }
 
     if (!editingProduct) {
       const duplicate = (productsData as Product[]).find((product) => {
