@@ -22,6 +22,7 @@ import { AlertTriangle } from "lucide-react";
 import appCss from "../styles.css?url";
 import logo from "../assets/logo.png";
 import { reportClientError } from "../lib/error-reporting";
+import { recordProductLoadFailure } from "../lib/product-load-status";
 import { hasTursoAdminConfig, hasTursoConfig } from "../lib/db";
 import { canonicalUrl } from "../lib/seo";
 import { CartProvider } from "../store/cart";
@@ -71,10 +72,16 @@ import { getAuthRole } from "../lib/auth-role";
 function NotFoundComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const brandSlug = getBrand(pathname.split("/").filter(Boolean)[0] ?? "")?.slug;
+  useEffect(() => {
+    recordProductLoadFailure(pathname);
+  }, [pathname]);
   return <ProductCatalogStatusScreen brandSlug={brandSlug} />;
 }
 
-class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+class RootErrorBoundary extends Component<
+  { children: ReactNode; pathname: string },
+  { hasError: boolean }
+> {
   override state: { hasError: boolean } = { hasError: false };
 
   static getDerivedStateFromError() {
@@ -84,6 +91,7 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: b
   override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("Root error boundary caught an exception", error, errorInfo);
     reportClientError(error, { boundary: "tanstack_root_error_boundary", errorInfo });
+    recordProductLoadFailure(this.props.pathname);
   }
 
   override render() {
@@ -103,6 +111,9 @@ function ErrorComponent({ error }: { error: Error }) {
   }, [error]);
 
   const brandSlug = getBrand(pathname.split("/").filter(Boolean)[0] ?? "")?.slug;
+  useEffect(() => {
+    recordProductLoadFailure(pathname);
+  }, [pathname]);
   return <ProductCatalogStatusScreen brandSlug={brandSlug} />;
 }
 
@@ -466,6 +477,7 @@ function CustomerOrderStatusNotice() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const { settings } = Route.useLoaderData();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const settingsApplied = useRef(false);
   if (!settingsApplied.current) {
     applyAdminSettings(settings);
@@ -558,7 +570,7 @@ function RootComponent() {
   }
 
   return (
-    <RootErrorBoundary>
+    <RootErrorBoundary pathname={pathname}>
       <KindeProvider
         clientId={clientId}
         domain={domain}
