@@ -206,7 +206,7 @@ function ProductDetail() {
         id: routeVariant ? `${product.id}::${routeVariant.id}` : product.id,
       })
     : params.productSlug;
-  const { data: loadedProductImages = [] } = useSuspenseQuery(
+  const { data: loadedProductImages = [] } = useQuery(
     catalogQueries.detailImages(brand.slug, detailLookupSlug),
   );
   const productImageOwnerId = product?.parentId ?? product?.id.split("::")[0] ?? "";
@@ -228,7 +228,15 @@ function ProductDetail() {
   const [installmentsDialogOpen, setInstallmentsDialogOpen] = useState(false);
   const navigate = useNavigate();
 
-  const productImages = loadedProductImages;
+  const productCardImage = productCardImages[productImageOwnerId]?.image;
+  const productImages =
+    loadedProductImages.length > 0
+      ? loadedProductImages
+      : product?.images?.length
+        ? product.images
+        : productCardImage
+          ? [productCardImage]
+          : [];
   const selectedImage = productImages[selectedImageIndex] ?? productImages[0] ?? "";
   const hasMultipleImages = productImages.length > 1;
   const relatedProductsWithImages = related.map((item) => {

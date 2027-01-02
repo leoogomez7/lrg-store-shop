@@ -24,7 +24,6 @@ import {
 const croppedImageCache = new Map<string, string | null>();
 const ProductImageLoadContext = createContext<{
   markReady: (id: string) => void;
-  showImageLoader: boolean;
 } | null>(null);
 
 function getCatalogLogo(brandSlug?: BrandSlug) {
@@ -131,10 +130,7 @@ export function ProgressiveProductImage({
 
   return (
     <div className={cn("relative size-full overflow-hidden", className)}>
-      {!previewLoaded &&
-        !fullImageLoaded &&
-        !allImagesFailed &&
-        (loadContext?.showImageLoader ?? true) && <ProductImageLoader />}
+      {!previewLoaded && !fullImageLoaded && !allImagesFailed && <ProductImageLoader />}
       <img
         ref={previewRef}
         src={preview}
@@ -340,10 +336,7 @@ export function ProductImageLoadBoundary({
     [trackedImageIds],
   );
 
-  const contextValue = useMemo(
-    () => ({ markReady, showImageLoader: showLoadingScreen }),
-    [markReady, showLoadingScreen],
-  );
+  const contextValue = useMemo(() => ({ markReady }), [markReady]);
 
   useEffect(() => {
     if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
@@ -432,7 +425,7 @@ function ProductPhoto({
 
   return (
     <>
-      {!loaded && (loadContext?.showImageLoader ?? true) && <ProductImageLoader />}
+      {!loaded && <ProductImageLoader />}
       <img
         ref={imageRef}
         src={activeSrc}
