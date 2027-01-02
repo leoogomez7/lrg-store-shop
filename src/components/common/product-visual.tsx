@@ -5,12 +5,7 @@ import webDeveloperLogo from "@/assets/logo-web-developer.png";
 import type { BrandSlug } from "@/config/brands/types";
 import { cn } from "@/lib/utils";
 import { cropImageDataUrl } from "@/lib/image-processing";
-import {
-  completeCatalogImageWarmup,
-  isCatalogImageSourceReady,
-  isCatalogImageWarmupComplete,
-  markCatalogImageSourceReady,
-} from "@/lib/catalog-image-warmup";
+import { isCatalogImageSourceReady, markCatalogImageSourceReady } from "@/lib/catalog-image-warmup";
 import {
   createContext,
   useCallback,
@@ -330,11 +325,16 @@ export function ProductImageLoadBoundary({
   children: ReactNode;
 }) {
   const trackedImageIds = Array.from(new Set(imageIds));
-  const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
-  const [showLoadingScreen, setShowLoadingScreen] = useState(
-    () => waitForImages || isPreparingImages || !isCatalogImageWarmupComplete(),
+  const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(
+    () => new Set(trackedImageIds.filter(isCatalogImageSourceReady)),
   );
-  const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
+  const allImagesReady = trackedImageIds.every(
+    (id) => loadedImageIds.has(id) || isCatalogImageSourceReady(id),
+  );
+  const showLoadingScreen = isPreparingImages || (waitForImages && !allImagesReady);
+  const loadedCount = trackedImageIds.filter(
+    (id) => loadedImageIds.has(id) || isCatalogImageSourceReady(id),
+  ).length;
   const markReady = useCallback(
     (id: string) => {
       if (!trackedImageIds.includes(id)) return;
@@ -349,22 +349,9 @@ export function ProductImageLoadBoundary({
   );
 
   const contextValue = useMemo(
-    () => ({ markReady, loadEagerly: waitForImages || showLoadingScreen }),
+    () => ({ markReady, loadEagerly: waitForImages && showLoadingScreen }),
     [markReady, showLoadingScreen, waitForImages],
   );
-
-  useEffect(() => {
-    if (isPreparingImages) {
-      setShowLoadingScreen(true);
-      return;
-    }
-    if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
-    const timeout = window.setTimeout(() => {
-      completeCatalogImageWarmup();
-      setShowLoadingScreen(false);
-    }, 0);
-    return () => window.clearTimeout(timeout);
-  }, [isPreparingImages, loadedCount, showLoadingScreen, trackedImageIds.length]);
 
   useEffect(() => {
     if (!showLoadingScreen) return;

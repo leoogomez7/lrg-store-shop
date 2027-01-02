@@ -1,6 +1,6 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpDown, Check, Funnel, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandFooter } from "@/components/layout/brand-footer";
@@ -38,6 +38,7 @@ import { applyAdminSettings, refreshBrandData } from "@/config/brands";
 import { productMatchesSearch } from "@/data/products";
 import { getVisiblePaginationItems } from "@/lib/pagination";
 import { canonicalUrl } from "@/lib/seo";
+import { isCatalogImageSourceReady, preloadCatalogImageSources } from "@/lib/catalog-image-warmup";
 import {
   catalogSearchFromFilters,
   catalogSearchSchema,
@@ -106,6 +107,7 @@ export function CatalogPage({ search, settings }: CatalogPageProps) {
     refetchOnMount: "always",
   });
   const navigate = useNavigate({ from: "/productos" });
+  const queryClient = useQueryClient();
   const priceCurrencies = useMemo(
     () => getCatalogPriceCurrencies({ currencies: search.currencies }),
     [search.currencies],
@@ -295,7 +297,35 @@ export function CatalogPage({ search, settings }: CatalogPageProps) {
   });
   const catalogImageIds = paginatedResultsWithImages
     .filter((product) => Boolean(product.images?.[0]))
-    .map((product) => `${product.id}:${product.images?.[0]}`);
+    .map((product) => product.images![0]!);
+  const prefetchCatalogPage = useCallback(
+    async (targetPage: number) => {
+      const targetProducts = results.slice(targetPage * pageSize, targetPage * pageSize + pageSize);
+      const targetProductIds = Array.from(
+        new Set(targetProducts.map((product) => product.parentId ?? product.id.split("::")[0]!)),
+      );
+      if (targetProductIds.length === 0) return;
+
+      try {
+        const images = await queryClient.fetchQuery(catalogQueries.cardImages(targetProductIds));
+        const imageEntries = Object.values(images);
+        await preloadCatalogImageSources(imageEntries.map(({ image }) => image));
+        await preloadCatalogImageSources(
+          imageEntries.flatMap(({ image, fallbackImage }) =>
+            !isCatalogImageSourceReady(image) && fallbackImage ? [fallbackImage] : [],
+          ),
+        );
+      } catch (error) {
+        console.warn("No se pudieron precargar las imágenes de la página siguiente.", error);
+      }
+    },
+    [pageSize, queryClient, results],
+  );
+
+  useEffect(() => {
+    if (page + 1 < totalPages) void prefetchCatalogPage(page + 1);
+    if (page > 0) void prefetchCatalogPage(page - 1);
+  }, [page, prefetchCatalogPage, totalPages]);
 
   useEffect(() => {
     if (!showSortOptions) return;
@@ -479,6 +509,7 @@ export function CatalogPage({ search, settings }: CatalogPageProps) {
                     type="button"
                     variant="ghost"
                     size="sm"
+                    onPointerEnter={() => void prefetchCatalogPage(0)}
                     onClick={() => goToCatalogPage(0)}
                     disabled={!hasPreviousPage}
                     className="h-9 px-4"
@@ -505,6 +536,7 @@ export function CatalogPage({ search, settings }: CatalogPageProps) {
                           key={`page-${item}`}
                           type="button"
                           className={`h-9 min-w-9 rounded-xl border border-input px-3 py-1.5 text-sm outline-none transition-colors focus-visible:outline-none ${pageIndex === page ? "bg-muted text-foreground" : "bg-transparent text-muted-foreground hover:bg-surface-2"}`}
+                          onPointerEnter={() => void prefetchCatalogPage(pageIndex)}
                           onClick={() => goToCatalogPage(pageIndex)}
                         >
                           {item}
@@ -516,6 +548,7 @@ export function CatalogPage({ search, settings }: CatalogPageProps) {
                     type="button"
                     variant="ghost"
                     size="sm"
+                    onPointerEnter={() => void prefetchCatalogPage(totalPages - 1)}
                     onClick={() => goToCatalogPage(totalPages - 1)}
                     disabled={!hasNextPage}
                     className="h-9 px-4"
