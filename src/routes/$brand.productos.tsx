@@ -1,7 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { z } from "zod";
 import { ArrowUpDown, Check, Funnel, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,18 +33,20 @@ import { orders } from "@/data/orders";
 import { productMatchesSearch } from "@/data/products";
 import { getVisiblePaginationItems } from "@/lib/pagination";
 import { canonicalUrl } from "@/lib/seo";
-
-const searchSchema = z.object({
-  q: z.string().optional(),
-  categoria: z.string().optional(),
-  subcategoria: z.string().optional(),
-});
+import {
+  catalogSearchFromFilters,
+  catalogSearchSchema,
+  defaultCatalogPageSize,
+  defaultCatalogSort,
+  getCatalogFiltersFromSearch,
+  getCatalogPriceCurrencies,
+} from "@/lib/catalog-route-state";
 
 export const Route = createFileRoute("/$brand/productos")({
   pendingComponent: CatalogRouteLoading,
   pendingMs: 0,
   pendingMinMs: 0,
-  validateSearch: searchSchema,
+  validateSearch: catalogSearchSchema,
   loader: async ({ params, context }) => {
     const brand = getBrand(params.brand);
     if (!brand) throw notFound();
@@ -93,8 +94,8 @@ function CatalogPage() {
   const search = Route.useSearch();
   const { settings } = Route.useLoaderData();
   const brand = getBrand(params.brand)!;
+  const navigate = useNavigate({ from: "/$brand/productos" });
   const { data: products } = useSuspenseQuery(catalogQueries.catalogSummariesByBrand(brand.slug));
-  const [priceCurrencies, setPriceCurrencies] = useState<("ARS" | "USD")[]>(["ARS", "USD"]);
   const [, setBrandDataVersion] = useState(0);
 
   useEffect(() => {
@@ -106,6 +107,10 @@ function CatalogPage() {
   }, [settings]);
 
   const configuredCategories = brand.categories;
+  const priceCurrencies = useMemo(
+    () => getCatalogPriceCurrencies({ currencies: search.currencies }),
+    [search.currencies],
+  );
   const deliveryOptions = buildDeliveryOptions(products);
   const shippingOptions = (brand.shipping?.methods ?? [])
     .filter((method) => method.enabled)
@@ -131,43 +136,37 @@ function CatalogPage() {
     [products, priceCurrencies],
   );
 
-  const [filters, setFilters] = useState<CatalogFilters>({
-    search: search.q ?? "",
-    categories: search.subcategoria
-      ? [search.subcategoria]
-      : search.categoria
-        ? [search.categoria]
-        : [],
-    priceCurrencies,
-    minPrice: 0,
-    maxPrice: priceLimit,
-    inStockOnly: false,
-    sort: "agregado-asc",
-  });
-  const searchCategory = search.subcategoria ?? search.categoria;
-
-  useEffect(() => {
-    setFilters((current) => ({
-      ...current,
-      categories: searchCategory ? [searchCategory] : [],
-    }));
-  }, [searchCategory]);
-
-  useEffect(() => {
-    setFilters((current) => ({ ...current, search: search.q ?? "" }));
-  }, [search.q]);
+  const filters = useMemo(
+    () => getCatalogFiltersFromSearch(search, priceLimit, false),
+    [priceLimit, search],
+  );
 
   const [showFilters, setShowFilters] = useState(false);
   const [showSortOptions, setShowSortOptions] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState<number>(16);
-  const [pageSizeInput, setPageSizeInput] = useState<string>("16");
+  const page = Math.max(0, (search.page ?? 1) - 1);
+  const pageSize = search.size ?? defaultCatalogPageSize;
+  const [pageSizeInput, setPageSizeInput] = useState(() => String(pageSize));
+
+  useEffect(() => {
+    setPageSizeInput(String(pageSize));
+  }, [pageSize]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [page, pageSize]);
+
+  const updateFilters = (next: Partial<CatalogFilters>, replace = false) => {
+    const nextFilters = { ...filters, ...next };
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        ...catalogSearchFromFilters(nextFilters, 0, pageSize, priceLimit),
+      }),
+      replace,
+    });
+  };
 
   const selectedCategoryValues = useMemo(
     () => getCategoryFilterValues(configuredCategories, filters.categories),
@@ -235,14 +234,21 @@ function CatalogPage() {
   const hasPreviousPage = page > 0;
   const hasNextPage = page + 1 < totalPages;
   const goToCatalogPage = (nextPage: number) => {
-    setPage(nextPage);
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        ...catalogSearchFromFilters(filters, nextPage, pageSize, priceLimit),
+      }),
+    });
     requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "smooth" }));
   };
   const paginatedResults = results.slice(page * pageSize, page * pageSize + pageSize);
   const cardImageProductIds = Array.from(
     new Set(paginatedResults.map((product) => product.parentId ?? product.id.split("::")[0]!)),
   );
-  const { data: cardImages = {} } = useQuery(catalogQueries.cardImages(cardImageProductIds));
+  const { data: cardImages = {}, isPending: isCardImagesPending } = useQuery(
+    catalogQueries.cardImages(cardImageProductIds),
+  );
   const paginatedResultsWithImages = paginatedResults.map((product) => {
     const parentId = product.parentId ?? product.id.split("::")[0]!;
     const cardImage = cardImages[parentId];
@@ -256,12 +262,7 @@ function CatalogPage() {
   });
   const catalogImageIds = paginatedResultsWithImages
     .filter((product) => Boolean(product.images?.[0]))
-    .slice(0, 4)
-    .map((product) => product.id);
-
-  useEffect(() => {
-    setFilters((current) => ({ ...current, minPrice: 0, maxPrice: priceLimit }));
-  }, [priceLimit]);
+    .map((product) => `${product.id}:${product.images?.[0]}`);
 
   useEffect(() => {
     if (!showSortOptions) return;
@@ -279,9 +280,15 @@ function CatalogPage() {
 
   useEffect(() => {
     if (page >= totalPages) {
-      setPage(Math.max(totalPages - 1, 0));
+      void navigate({
+        replace: true,
+        search: (previous) => ({
+          ...previous,
+          ...catalogSearchFromFilters(filters, Math.max(totalPages - 1, 0), pageSize, priceLimit),
+        }),
+      });
     }
-  }, [page, totalPages]);
+  }, [filters, navigate, page, pageSize, priceLimit, totalPages]);
 
   return (
     <main className="w-full px-4 pb-4 pt-20 sm:px-6 lg:px-8">
@@ -297,9 +304,7 @@ function CatalogPage() {
           <Input
             placeholder="Buscar producto"
             value={filters.search}
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, search: event.target.value }))
-            }
+            onChange={(event) => updateFilters({ search: event.target.value }, true)}
             className="w-full pl-9"
           />
         </div>
@@ -327,10 +332,7 @@ function CatalogPage() {
                   key={value}
                   type="button"
                   onClick={() => {
-                    setFilters((current) => ({
-                      ...current,
-                      sort: value as CatalogFilters["sort"],
-                    }));
+                    updateFilters({ sort: value as CatalogFilters["sort"] });
                     setShowSortOptions(false);
                   }}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-surface-2 ${
@@ -372,19 +374,17 @@ function CatalogPage() {
                 shippingOptions={shippingOptions}
                 paymentOptions={paymentOptions}
                 onChange={(next) => {
-                  if ("priceCurrencies" in next) setPriceCurrencies(next.priceCurrencies ?? []);
-                  setFilters((current) => ({ ...current, ...next }));
+                  updateFilters(next);
                 }}
                 onReset={() => {
-                  setPriceCurrencies(["ARS", "USD"]);
-                  setFilters({
+                  updateFilters({
                     search: "",
                     categories: [],
                     priceCurrencies: ["ARS", "USD"],
                     minPrice: 0,
                     maxPrice: priceLimit,
                     inStockOnly: false,
-                    sort: "precio-asc",
+                    sort: defaultCatalogSort,
                   });
                 }}
                 hideSearch
@@ -398,10 +398,7 @@ function CatalogPage() {
         categories={configuredCategories}
         filters={filters}
         priceLimit={priceLimit}
-        onChange={(next) => {
-          if ("priceCurrencies" in next) setPriceCurrencies(next.priceCurrencies ?? []);
-          setFilters((current) => ({ ...current, ...next }));
-        }}
+        onChange={(next) => updateFilters(next)}
       />
       <section className="mt-2">
         {results.length === 0 ? (
@@ -412,7 +409,13 @@ function CatalogPage() {
             </p>
           </div>
         ) : (
-          <ProductImageLoadBoundary imageIds={catalogImageIds} brandSlug={brand.slug}>
+          <ProductImageLoadBoundary
+            key={JSON.stringify(search)}
+            imageIds={catalogImageIds}
+            isPreparingImages={isCardImagesPending}
+            waitForImages
+            brandSlug={brand.slug}
+          >
             <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {paginatedResultsWithImages.map((product, index) => (
                 <ProductCard key={product.id} product={product} index={index} />
@@ -499,9 +502,13 @@ function CatalogPage() {
                   onClick={() => {
                     if (!isValid || !isChanged) return;
                     const final = Math.min(1000, Math.floor(v));
-                    setPageSize(final);
+                    void navigate({
+                      search: (previous) => ({
+                        ...previous,
+                        ...catalogSearchFromFilters(filters, 0, final, priceLimit),
+                      }),
+                    });
                     setPageSizeInput(String(final));
-                    setPage(0);
                   }}
                   disabled={!isValid || !isChanged}
                   className="h-8 px-4"

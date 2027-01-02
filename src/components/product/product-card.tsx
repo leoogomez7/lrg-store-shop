@@ -135,7 +135,7 @@ export function ProductCard({
           className="relative block cursor-pointer"
         >
           <ProductVisual
-            seed={product.id}
+            seed={`${product.id}:${product.images?.[0] ?? ""}`}
             label={product.name}
             image={product.images?.[0]}
             fallbackImage={product.images?.[1]}

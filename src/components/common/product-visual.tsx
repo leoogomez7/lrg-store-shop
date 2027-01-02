@@ -9,6 +9,7 @@ import {
   completeCatalogImageWarmup,
   isCatalogImageSourceReady,
   isCatalogImageWarmupComplete,
+  markCatalogImageSourceReady,
 } from "@/lib/catalog-image-warmup";
 import {
   createContext,
@@ -24,6 +25,7 @@ import {
 const croppedImageCache = new Map<string, string | null>();
 const ProductImageLoadContext = createContext<{
   markReady: (id: string) => void;
+  loadEagerly: boolean;
 } | null>(null);
 
 function getCatalogLogo(brandSlug?: BrandSlug) {
@@ -116,12 +118,14 @@ export function ProgressiveProductImage({
     const previewElement = previewRef.current;
     if (previewElement?.complete && previewElement.naturalWidth > 0) {
       setPreviewLoaded(true);
+      markCatalogImageSourceReady(preview);
       if (fullImageUnavailable) markReady?.(loadKey ?? "");
     }
 
     const fullImageElement = fullImageRef.current;
     if (fullImageElement?.complete && fullImageElement.naturalWidth > 0) {
       setFullImageLoaded(true);
+      markCatalogImageSourceReady(image);
       markReady?.(loadKey ?? "");
     }
   }, [fullImageUnavailable, image, loadKey, markReady, preview]);
@@ -138,6 +142,7 @@ export function ProgressiveProductImage({
         decoding="async"
         onLoad={() => {
           setPreviewLoaded(true);
+          markCatalogImageSourceReady(preview);
           if (fullImageUnavailable) markReady?.(loadKey ?? "");
         }}
         onError={() => {
@@ -157,6 +162,7 @@ export function ProgressiveProductImage({
           decoding="async"
           onLoad={() => {
             setFullImageLoaded(true);
+            markCatalogImageSourceReady(image);
             markReady?.(loadKey ?? "");
           }}
           onError={() => {
@@ -312,16 +318,22 @@ export function ProductCatalogStatusScreen({ brandSlug }: { brandSlug?: BrandSlu
 
 export function ProductImageLoadBoundary({
   imageIds,
+  isPreparingImages = false,
+  waitForImages = false,
   brandSlug,
   children,
 }: {
   imageIds: string[];
+  isPreparingImages?: boolean;
+  waitForImages?: boolean;
   brandSlug?: BrandSlug;
   children: ReactNode;
 }) {
   const trackedImageIds = Array.from(new Set(imageIds));
   const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
-  const [showLoadingScreen, setShowLoadingScreen] = useState(() => !isCatalogImageWarmupComplete());
+  const [showLoadingScreen, setShowLoadingScreen] = useState(
+    () => waitForImages || isPreparingImages || !isCatalogImageWarmupComplete(),
+  );
   const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
   const markReady = useCallback(
     (id: string) => {
@@ -336,16 +348,23 @@ export function ProductImageLoadBoundary({
     [trackedImageIds],
   );
 
-  const contextValue = useMemo(() => ({ markReady }), [markReady]);
+  const contextValue = useMemo(
+    () => ({ markReady, loadEagerly: waitForImages || showLoadingScreen }),
+    [markReady, showLoadingScreen, waitForImages],
+  );
 
   useEffect(() => {
+    if (isPreparingImages) {
+      setShowLoadingScreen(true);
+      return;
+    }
     if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
     const timeout = window.setTimeout(() => {
       completeCatalogImageWarmup();
       setShowLoadingScreen(false);
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, [loadedCount, showLoadingScreen, trackedImageIds.length]);
+  }, [isPreparingImages, loadedCount, showLoadingScreen, trackedImageIds.length]);
 
   useEffect(() => {
     if (!showLoadingScreen) return;
@@ -392,8 +411,9 @@ function ProductPhoto({
 
   const handleImageReady = useCallback(() => {
     setLoaded(true);
+    markCatalogImageSourceReady(activeSrc);
     markReady?.(loadKey);
-  }, [loadKey, markReady]);
+  }, [activeSrc, loadKey, markReady]);
 
   const handleImageError = useCallback(() => {
     if (fallbackSrc && activeSrc !== fallbackSrc) {
@@ -430,7 +450,7 @@ function ProductPhoto({
         ref={imageRef}
         src={activeSrc}
         alt={label}
-        loading={priority ? "eager" : "lazy"}
+        loading={loadContext?.loadEagerly || priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"
         onLoad={handleImageReady}

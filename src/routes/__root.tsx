@@ -10,7 +10,6 @@ import {
 import {
   Component,
   Suspense,
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -29,10 +28,7 @@ import { CartProvider } from "../store/cart";
 import { Toaster } from "../components/ui/sonner";
 import { Badge } from "../components/ui/badge";
 import { CatalogRouteLoading } from "../components/common/catalog-route-loading";
-import {
-  ProductCatalogLoadingScreen,
-  ProductCatalogStatusScreen,
-} from "../components/common/product-visual";
+import { ProductCatalogStatusScreen } from "../components/common/product-visual";
 import {
   Dialog,
   DialogContent,
@@ -41,12 +37,6 @@ import {
   DialogTitle,
 } from "../components/ui/dialog";
 import { formatDate } from "../lib/format";
-import {
-  completeCatalogImageWarmup,
-  isCatalogImageSourceReady,
-  isCatalogImageWarmupComplete,
-  preloadCatalogImageSources,
-} from "../lib/catalog-image-warmup";
 import {
   KINDE_LOGOUT_REDIRECT_URI,
   getKindeConfig,
@@ -228,115 +218,6 @@ function CatalogDataSync() {
   }, [queryClient, revision]);
 
   return null;
-}
-
-function CatalogImageWarmup({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [isReady, setIsReady] = useState(isCatalogImageWarmupComplete);
-  const [progress, setProgress] = useState({ loaded: 0, total: 0 });
-  const [error, setError] = useState<Error | null>(null);
-  const pathSegments = pathname.split("/").filter(Boolean);
-  const routeBrand = getBrand(pathSegments[0] ?? "");
-  const isCatalogRoute =
-    pathname === "/" ||
-    pathname === "/productos" ||
-    (Boolean(routeBrand) &&
-      (pathSegments.length === 1 ||
-        (pathSegments.length === 2 && pathSegments[1] === "productos")));
-  const brandSlug = routeBrand?.slug;
-
-  const warmCatalog = useCallback(async () => {
-    setError(null);
-    setIsReady(false);
-
-    try {
-      const products = await queryClient.ensureQueryData(
-        brandSlug
-          ? catalogQueries.catalogSummariesByBrand(brandSlug)
-          : catalogQueries.catalogSummaries(),
-      );
-      const productIds = Array.from(
-        new Set(products.map((product) => product.parentId ?? product.id.split("::")[0]!)),
-      ).slice(0, 4);
-      const imagesByProduct = await queryClient.fetchQuery(catalogQueries.cardImages(productIds));
-      const imageEntries = Object.values(imagesByProduct);
-      const imageSources = imageEntries.map(({ image }) => image);
-      let primaryImageCount = 0;
-      await preloadCatalogImageSources(imageSources, (loaded, total) => {
-        primaryImageCount = total;
-        setProgress({ loaded, total });
-      });
-
-      const fallbackSources = Array.from(
-        new Set(
-          imageEntries.flatMap(({ image, fallbackImage }) =>
-            !isCatalogImageSourceReady(image) && fallbackImage ? [fallbackImage] : [],
-          ),
-        ),
-      );
-      if (fallbackSources.length > 0) {
-        await preloadCatalogImageSources(fallbackSources, (loaded, total) => {
-          setProgress({
-            loaded: primaryImageCount + loaded,
-            total: primaryImageCount + total,
-          });
-        });
-      }
-
-      completeCatalogImageWarmup();
-      setIsReady(true);
-    } catch (warmupError) {
-      const loadError =
-        warmupError instanceof Error ? warmupError : new Error("No se pudo preparar el catálogo.");
-      console.error("No se pudo preparar el catálogo:", loadError);
-      setError(loadError);
-    }
-  }, [brandSlug, queryClient]);
-
-  useEffect(() => {
-    if (!isCatalogRoute) return;
-    if (isCatalogImageWarmupComplete()) {
-      setIsReady(true);
-      return;
-    }
-    void warmCatalog();
-  }, [isCatalogRoute, warmCatalog]);
-
-  if (isCatalogRoute && !isReady) {
-    if (error) {
-      return (
-        <div
-          className="fixed inset-0 z-[100] grid place-items-center bg-background px-6 text-center"
-          role="alert"
-        >
-          <div className="max-w-md">
-            <h1 className="text-xl font-semibold text-foreground">No se pudo cargar el catálogo</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Revisá tu conexión e intentá nuevamente.
-            </p>
-            <button
-              type="button"
-              className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-              onClick={() => void warmCatalog()}
-            >
-              Reintentar
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <ProductCatalogLoadingScreen
-        loaded={progress.loaded}
-        total={progress.total}
-        brandSlug={brandSlug}
-      />
-    );
-  }
-
-  return children;
 }
 
 type CustomerOrderStatusChange = {
@@ -533,12 +414,10 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <CatalogDataSync />
       <AuthenticatedCart>
-        <CatalogImageWarmup>
-          <Suspense fallback={<DelayedNavigationLoading />}>
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
-          </Suspense>
-        </CatalogImageWarmup>
+        <Suspense fallback={<DelayedNavigationLoading />}>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </Suspense>
         <Toaster position="top-right" />
       </AuthenticatedCart>
     </QueryClientProvider>
@@ -549,11 +428,9 @@ function RootComponent() {
       <QueryClientProvider client={queryClient}>
         <CatalogDataSync />
         <CartProvider>
-          <CatalogImageWarmup>
-            <Suspense fallback={<DelayedNavigationLoading />}>
-              <Outlet />
-            </Suspense>
-          </CatalogImageWarmup>
+          <Suspense fallback={<DelayedNavigationLoading />}>
+            <Outlet />
+          </Suspense>
           <Toaster position="top-right" />
         </CartProvider>
       </QueryClientProvider>
