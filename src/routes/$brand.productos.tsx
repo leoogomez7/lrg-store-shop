@@ -242,9 +242,7 @@ function CatalogPage() {
   const cardImageProductIds = Array.from(
     new Set(paginatedResults.map((product) => product.parentId ?? product.id.split("::")[0]!)),
   );
-  const { data: cardImages = {}, isPending: isCardImagesPending } = useQuery(
-    catalogQueries.cardImages(cardImageProductIds),
-  );
+  const { data: cardImages = {} } = useQuery(catalogQueries.cardImages(cardImageProductIds));
   const paginatedResultsWithImages = paginatedResults.map((product) => {
     const parentId = product.parentId ?? product.id.split("::")[0]!;
     const cardImage = cardImages[parentId];
@@ -258,6 +256,7 @@ function CatalogPage() {
   });
   const catalogImageIds = paginatedResultsWithImages
     .filter((product) => Boolean(product.images?.[0]))
+    .slice(0, 4)
     .map((product) => product.id);
 
   useEffect(() => {
@@ -413,11 +412,7 @@ function CatalogPage() {
             </p>
           </div>
         ) : (
-          <ProductImageLoadBoundary
-            imageIds={catalogImageIds}
-            isPreparingImages={isCardImagesPending}
-            brandSlug={brand.slug}
-          >
+          <ProductImageLoadBoundary imageIds={catalogImageIds} brandSlug={brand.slug}>
             <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {paginatedResultsWithImages.map((product, index) => (
                 <ProductCard key={product.id} product={product} index={index} />

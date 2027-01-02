@@ -6,6 +6,7 @@ import type { BrandSlug } from "@/config/brands/types";
 import { cn } from "@/lib/utils";
 import { cropImageDataUrl } from "@/lib/image-processing";
 import {
+  completeCatalogImageWarmup,
   isCatalogImageSourceReady,
   isCatalogImageWarmupComplete,
 } from "@/lib/catalog-image-warmup";
@@ -23,7 +24,7 @@ import {
 const croppedImageCache = new Map<string, string | null>();
 const ProductImageLoadContext = createContext<{
   markReady: (id: string) => void;
-  loadEagerly: boolean;
+  showImageLoader: boolean;
 } | null>(null);
 
 function getCatalogLogo(brandSlug?: BrandSlug) {
@@ -130,7 +131,10 @@ export function ProgressiveProductImage({
 
   return (
     <div className={cn("relative size-full overflow-hidden", className)}>
-      {!previewLoaded && !fullImageLoaded && !allImagesFailed && <ProductImageLoader />}
+      {!previewLoaded &&
+        !fullImageLoaded &&
+        !allImagesFailed &&
+        (loadContext?.showImageLoader ?? true) && <ProductImageLoader />}
       <img
         ref={previewRef}
         src={preview}
@@ -312,23 +316,16 @@ export function ProductCatalogStatusScreen({ brandSlug }: { brandSlug?: BrandSlu
 
 export function ProductImageLoadBoundary({
   imageIds,
-  isPreparingImages = false,
-  waitForImages = false,
   brandSlug,
   children,
 }: {
   imageIds: string[];
-  isPreparingImages?: boolean;
-  waitForImages?: boolean;
   brandSlug?: BrandSlug;
   children: ReactNode;
 }) {
   const trackedImageIds = Array.from(new Set(imageIds));
   const [loadedImageIds, setLoadedImageIds] = useState<Set<string>>(() => new Set());
-  const [showLoadingScreen, setShowLoadingScreen] = useState(
-    () => waitForImages || !isCatalogImageWarmupComplete(),
-  );
-  const shouldShowLoadingScreen = showLoadingScreen || isPreparingImages;
+  const [showLoadingScreen, setShowLoadingScreen] = useState(() => !isCatalogImageWarmupComplete());
   const loadedCount = trackedImageIds.filter((id) => loadedImageIds.has(id)).length;
   const markReady = useCallback(
     (id: string) => {
@@ -344,33 +341,32 @@ export function ProductImageLoadBoundary({
   );
 
   const contextValue = useMemo(
-    () => ({ markReady, loadEagerly: shouldShowLoadingScreen }),
-    [markReady, shouldShowLoadingScreen],
+    () => ({ markReady, showImageLoader: showLoadingScreen }),
+    [markReady, showLoadingScreen],
   );
 
   useEffect(() => {
-    if (isPreparingImages) {
-      setShowLoadingScreen(true);
-      return;
-    }
     if (!showLoadingScreen || loadedCount < trackedImageIds.length) return;
-    const timeout = window.setTimeout(() => setShowLoadingScreen(false), 0);
+    const timeout = window.setTimeout(() => {
+      completeCatalogImageWarmup();
+      setShowLoadingScreen(false);
+    }, 0);
     return () => window.clearTimeout(timeout);
-  }, [isPreparingImages, loadedCount, showLoadingScreen, trackedImageIds.length]);
+  }, [loadedCount, showLoadingScreen, trackedImageIds.length]);
 
   useEffect(() => {
-    if (!shouldShowLoadingScreen) return;
+    if (!showLoadingScreen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [shouldShowLoadingScreen]);
+  }, [showLoadingScreen]);
 
   return (
     <ProductImageLoadContext.Provider value={contextValue}>
       {children}
-      {shouldShowLoadingScreen && (
+      {showLoadingScreen && (
         <ProductCatalogLoadingScreen
           loaded={loadedCount}
           total={trackedImageIds.length}
@@ -436,17 +432,17 @@ function ProductPhoto({
 
   return (
     <>
-      {!loaded && <ProductImageLoader />}
+      {!loaded && (loadContext?.showImageLoader ?? true) && <ProductImageLoader />}
       <img
         ref={imageRef}
         src={activeSrc}
         alt={label}
-        loading={loadContext?.loadEagerly || priority ? "eager" : "lazy"}
+        loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"
         onLoad={handleImageReady}
         onError={handleImageError}
-        className={`absolute inset-0 size-full object-contain transition-[opacity,transform] duration-500 ease-out ${
+        className={`absolute inset-0 size-full object-contain transition-[opacity,transform] duration-200 ease-out ${
           loaded ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"
         }`}
       />

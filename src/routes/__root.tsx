@@ -236,41 +236,31 @@ function CatalogImageWarmup({ children }: { children: ReactNode }) {
   const [isReady, setIsReady] = useState(isCatalogImageWarmupComplete);
   const [progress, setProgress] = useState({ loaded: 0, total: 0 });
   const [error, setError] = useState<Error | null>(null);
-  const isCatalogRoute = (() => {
-    const [firstSegment] = pathname.split("/").filter(Boolean);
-    return pathname === "/" || pathname === "/productos" || Boolean(getBrand(firstSegment ?? ""));
-  })();
-  const brandSlug = getBrand(pathname.split("/").filter(Boolean)[0] ?? "")?.slug;
+  const pathSegments = pathname.split("/").filter(Boolean);
+  const routeBrand = getBrand(pathSegments[0] ?? "");
+  const isCatalogRoute =
+    pathname === "/" ||
+    pathname === "/productos" ||
+    (Boolean(routeBrand) &&
+      (pathSegments.length === 1 ||
+        (pathSegments.length === 2 && pathSegments[1] === "productos")));
+  const brandSlug = routeBrand?.slug;
 
   const warmCatalog = useCallback(async () => {
     setError(null);
     setIsReady(false);
 
     try {
-      const products = await queryClient.ensureQueryData(catalogQueries.catalogSummaries());
+      const products = await queryClient.ensureQueryData(
+        brandSlug
+          ? catalogQueries.catalogSummariesByBrand(brandSlug)
+          : catalogQueries.catalogSummaries(),
+      );
       const productIds = Array.from(
         new Set(products.map((product) => product.parentId ?? product.id.split("::")[0]!)),
-      );
-      const imageGroups: string[][] = [];
-      for (let offset = 0; offset < productIds.length; offset += 40) {
-        imageGroups.push(productIds.slice(offset, offset + 40));
-      }
-
-      const imagesByProduct = new Map<string, { image: string; fallbackImage?: string }>();
-      for (let offset = 0; offset < imageGroups.length; offset += 4) {
-        const groupResults = await Promise.all(
-          imageGroups
-            .slice(offset, offset + 4)
-            .map((ids) => queryClient.fetchQuery(catalogQueries.cardImages(ids))),
-        );
-        for (const result of groupResults) {
-          for (const [id, image] of Object.entries(result)) {
-            imagesByProduct.set(id, image);
-          }
-        }
-      }
-
-      const imageEntries = Array.from(imagesByProduct.values());
+      ).slice(0, 4);
+      const imagesByProduct = await queryClient.fetchQuery(catalogQueries.cardImages(productIds));
+      const imageEntries = Object.values(imagesByProduct);
       const imageSources = imageEntries.map(({ image }) => image);
       let primaryImageCount = 0;
       await preloadCatalogImageSources(imageSources, (loaded, total) => {
@@ -302,7 +292,7 @@ function CatalogImageWarmup({ children }: { children: ReactNode }) {
       console.error("No se pudo preparar el catálogo:", loadError);
       setError(loadError);
     }
-  }, [queryClient]);
+  }, [brandSlug, queryClient]);
 
   useEffect(() => {
     if (!isCatalogRoute) return;

@@ -1,6 +1,5 @@
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Heart, ShoppingCart, TriangleAlert } from "lucide-react";
+import { Heart, ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useKindeAuth } from "@kinde-oss/kinde-auth-react";
 import { Badge } from "@/components/ui/badge";
@@ -14,13 +13,6 @@ import {
   getPublicProductNameSlug,
   normalizeProductSlugSegment,
 } from "@/lib/product-slug";
-import {
-  clearProductLoadFailure,
-  hasProductLoadFailure,
-  recordProductLoadFailure,
-  subscribeToProductLoadFailures,
-} from "@/lib/product-load-status";
-import { catalogQueries } from "@/services/catalog.service";
 import { useCart } from "@/store/cart-context";
 import type { Product } from "@/data/products";
 import {
@@ -57,11 +49,6 @@ export function ProductCard({
   });
   const productSlug = getPublicProductNameSlug(product.name);
   const variantSlug = normalizeProductSlugSegment(product.variantName);
-  const detailAvailability = useQuery({
-    ...catalogQueries.detailByProductSlug(product.brand, productSlug, variantSlug || undefined),
-    retry: false,
-  });
-  const [hasLoadFailure, setHasLoadFailure] = useState(false);
   const outOfStock = !product.stockUnlimited && product.stock <= 0;
   const discountPercent = product.compareAtPrice
     ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
@@ -113,26 +100,6 @@ export function ProductCard({
     void hydrateFavorites(owner).then((ids) => setIsFavorite(ids.includes(product.id)));
     return unsubscribe;
   }, [product.id, user?.id]);
-
-  useEffect(() => {
-    const updateStatus = () => setHasLoadFailure(hasProductLoadFailure(productPath));
-    updateStatus();
-    return subscribeToProductLoadFailures(updateStatus);
-  }, [productPath]);
-
-  useEffect(() => {
-    if (detailAvailability.isPending) return;
-    if (detailAvailability.isError || !detailAvailability.data) {
-      recordProductLoadFailure(productPath);
-      return;
-    }
-    clearProductLoadFailure(productPath);
-  }, [
-    detailAvailability.data,
-    detailAvailability.isError,
-    detailAvailability.isPending,
-    productPath,
-  ]);
 
   return (
     <article
@@ -225,13 +192,6 @@ export function ProductCard({
               >
                 {product.name}
               </ProductPageLink>
-              {hasLoadFailure && (
-                <TriangleAlert
-                  className="size-4 shrink-0 text-amber-400"
-                  role="img"
-                  aria-label={`La ficha de ${product.name} mostró un error de carga`}
-                />
-              )}
             </h3>
             {product.variantName && (
               <span className="mt-1 inline-flex rounded-full border border-border/80 bg-background/60 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">

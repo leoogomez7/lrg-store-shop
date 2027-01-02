@@ -210,18 +210,14 @@ function ProductDetail() {
     catalogQueries.detailImages(brand.slug, detailLookupSlug),
   );
   const productImageOwnerId = product?.parentId ?? product?.id.split("::")[0] ?? "";
-  const { data: productCardImages = {}, isPending: isProductCardImagesPending } = useQuery(
+  const { data: productCardImages = {} } = useQuery(
     catalogQueries.cardImages(productImageOwnerId ? [productImageOwnerId] : []),
   );
-  const { data: related = [], isPending: isRelatedPending } = useQuery(
-    catalogQueries.related(brand.slug, detailLookupSlug),
-  );
+  const { data: related = [] } = useQuery(catalogQueries.related(brand.slug, detailLookupSlug));
   const relatedImageProductIds = Array.from(
     new Set(related.map((item) => item.parentId ?? item.id.split("::")[0]!)),
   );
-  const { data: relatedImages = {}, isPending: isRelatedImagesPending } = useQuery(
-    catalogQueries.cardImages(relatedImageProductIds),
-  );
+  const { data: relatedImages = {} } = useQuery(catalogQueries.cardImages(relatedImageProductIds));
   const { addProduct } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
@@ -249,11 +245,6 @@ function ProductDetail() {
   const relatedImageIds = relatedProductsWithImages
     .filter((item) => Boolean(item.images?.[0]))
     .map((item) => item.id);
-  const isPreparingProductImages =
-    (Boolean(productImageOwnerId) && isProductCardImagesPending) ||
-    isRelatedPending ||
-    (relatedImageProductIds.length > 0 && isRelatedImagesPending);
-
   useEffect(() => {
     if (!imageViewerOpen) return;
 
@@ -403,9 +394,7 @@ function ProductDetail() {
 
   return (
     <ProductImageLoadBoundary
-      imageIds={[...(selectedImage ? [product.id] : []), ...relatedImageIds]}
-      isPreparingImages={isPreparingProductImages}
-      waitForImages
+      imageIds={[...(selectedImage ? [product.id] : []), ...relatedImageIds].slice(0, 4)}
       brandSlug={brand.slug}
     >
       <main className="mx-auto min-w-0 w-full max-w-7xl overflow-hidden px-4 pb-10 pt-20 sm:px-6">
